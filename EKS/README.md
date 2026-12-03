@@ -171,6 +171,32 @@ Trace  abc123
 - **Annotations** (indexed, searchable) vs **metadata** (not indexed) add context to X-Ray traces. **Sampling rules** control how many requests are traced to limit cost.
 - Exam keyword: "**trace requests across microservices on EKS / find which service is slow**" -> **X-Ray** with **ADOT / OpenTelemetry**.
 
+## Prometheus and Grafana on EKS
+
+| Tool | Role |
+|---|---|
+| **Prometheus** | Open-source **metrics** system. **Scrapes** (pulls) metrics from pods/nodes over HTTP, stores them as **time series**, queried with **PromQL**. The de facto standard for Kubernetes metrics |
+| **Grafana** | Open-source **dashboards and alerting**, reads data from Prometheus (and CloudWatch, X-Ray, etc.) |
+
+- Typical K8s metric sources: **kube-state-metrics** (object state), **node exporter** (host metrics), **cAdvisor / kubelet** (container usage), and your app's `/metrics` endpoint.
+- Self-hosting Prometheus means managing **storage, scaling and HA** yourself, so AWS offers managed versions.
+
+### AWS managed services
+
+| Service | What it is |
+|---|---|
+| **Amazon Managed Service for Prometheus (AMP)** | **Serverless, Prometheus-compatible** metrics store. Scales automatically, **multi-AZ**, **PromQL** compatible, long retention (default **150 days**). Data is ingested by **remote write** |
+| **Amazon Managed Grafana (AMG)** | **Managed Grafana** workspaces, integrated with **IAM Identity Center** / SAML for login, with built-in **data sources** (AMP, CloudWatch, X-Ray, OpenSearch...) |
+
+- **Collecting from EKS**: Run a scraper that **remote-writes** to AMP:
+  - **AWS-managed collector** (agentless scraper, no Prometheus server to run in the cluster).
+  - **Prometheus server** or **ADOT collector** in the cluster (**remote write** with **SigV4** auth).
+- **Permissions**: Collector pod needs `aps:RemoteWrite` through **IRSA / Pod Identity**.
+- **Alerting**: **AMP alert manager** (rules and notifications to **SNS**) or Grafana alerts.
+- **Pricing**: AMP per **metric samples ingested, stored and queried**. AMG per **active user** (Editor/Viewer).
+- **vs CloudWatch Container Insights**: Container Insights is **AWS-native and simpler**, Prometheus/Grafana is **open-source standard**, better for **custom app metrics**, **PromQL** and **multi-cluster / hybrid** (EKS Anywhere, other clouds).
+- Exam keyword: "**Prometheus-compatible metrics, managed, for Kubernetes**" -> **AMP**. "**Managed Grafana dashboards**" -> **AMG**.
+
 ## EKS vs ECS
 
 | | **EKS** | **ECS** |
