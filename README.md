@@ -81,3 +81,7 @@ source ./bin/load-env
 ```
 
 The command parses `KEY=VALUE` lines (quotes, `export ` prefixes and CRLF are handled), exports each variable, and prints only the variable names, never the values. Run it per terminal session; it must be sourced so the exports land in your shell.
+
+## Study plan
+
+See [STUDY-PLAN.md](STUDY-PLAN.md) for the 8-week plan mapped to the service folders.
