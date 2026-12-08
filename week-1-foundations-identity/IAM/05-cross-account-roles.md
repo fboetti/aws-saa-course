@@ -17,7 +17,9 @@ Account A (trusted)                         Account B (trusting)
 | Side | What is needed |
 |---|---|
 | **Account B** (role owner) | **Trust policy** naming Account A (or a specific principal) + **permission policy** on the role |
-| **Account A** (caller) | **Identity policy** allowing `sts:AssumeRole` on the role's ARN (unless the trust policy names the exact principal, in which case same-account admin rules still apply to A's side) |
+| **Account A** (caller) | **Identity policy** allowing `sts:AssumeRole` on the role's ARN. Always required **cross-account**, even if the trust policy names the exact principal |
+
+Same-account exception: if the trust policy names the **exact user/role ARN**, no identity policy is needed. If it names the account **`:root`**, the caller's identity policy must allow `sts:AssumeRole`.
 
 Trust policy in Account B:
 

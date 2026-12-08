@@ -46,12 +46,13 @@ aws s3 ls --profile alice                           # ✅ works (wait a few seco
 
 Questions to answer:
 - Why did the first call fail even though Alice exists?
-- Try `aws iam add-user-to-group` with a *group* name as the user. What does that tell you about nesting?
-- Remove Alice from the group. How fast does access disappear?
+- Look at `aws iam add-user-to-group help` and `aws iam get-group --group-name lab-readers`. Is there any parameter or output that lets a group contain another group? (No: groups hold only users, so there is no nesting.)
+- Note that `add-user-to-group` prints nothing on success, and that IAM **paths** (`/team/app/`) are only labels, not hierarchy.
+- Remove Alice from the group. How fast does access disappear? (Not instantly: IAM is eventually consistent, so expect a few seconds. Already-issued temporary credentials are not affected by group changes.)
 
 ### Lab 2 🟢 Roles, trust policy and temporary credentials ([01-identities](01-identities.md))
 
-Goal: understand that a role has a trust policy (who) and a permissions policy (what), and that assuming it swaps your identity.
+Goal: understand that a role has a trust policy (who) and a permissions policy (what), and that assuming it swaps your identity. Note that `assume-role` only *prints* credentials: to use them, export them or create a profile with `role_arn` + `source_profile`.
 
 ```bash
 cat > trust.json <<EOF
@@ -63,17 +64,45 @@ aws iam create-role --role-name lab-s3-reader --assume-role-policy-document file
 aws iam attach-role-policy --role-name lab-s3-reader \
   --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
 
-# Alice has no sts:AssumeRole permission yet, so this fails:
+# Works even though Alice has no sts:AssumeRole: the trust policy names her exact ARN (same account):
 aws sts assume-role --role-arn arn:aws:iam::$ACCOUNT_ID:role/lab-s3-reader \
   --role-session-name alice-test --profile alice
 ```
 
 Questions to answer:
-- Same account, and the trust policy names Alice. Why does it still fail? (Hint: remove her group's policy and read the note on same-account evaluation. Then add `sts:AssumeRole` to Alice and retry.)
+- It succeeds without `sts:AssumeRole` on Alice. Why? (Same account + the trust policy names her exact ARN, so the trust policy alone allows it.)
+- Now change the trust policy `Principal` to `arn:aws:iam::$ACCOUNT_ID:root` (`aws iam update-assume-role-policy`). The call fails. Add `sts:AssumeRole` on the role ARN to Alice and it works again. What does `:root` in a trust policy mean? (The whole account: it only delegates to that account's IAM policies.)
+
+  Commands (run as admin, not as Alice):
+
+  ```bash
+  # trust the whole account instead of Alice's exact ARN
+  sed "s#user/lab-alice#root#" trust.json > trust-root.json
+  aws iam update-assume-role-policy --role-name lab-s3-reader --policy-document file://trust-root.json
+
+  # then allow Alice to assume the role
+  aws iam put-user-policy --user-name lab-alice --policy-name lab-assume-s3-reader --policy-document '{
+    "Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"sts:AssumeRole",
+    "Resource":"arn:aws:iam::'"$ACCOUNT_ID"':role/lab-s3-reader"}]}'
+  ```
 - Look at the output: which prefix does the `AccessKeyId` have? Which third value is new?
 - With the returned credentials exported, run `aws sts get-caller-identity`. What ARN do you see (`assumed-role/...`)?
 
-Optional 🟡: launch an EC2 instance with an **instance profile** for `lab-s3-reader`, connect (Session Manager or EC2 Instance Connect) and run:
+Optional 🟡: launch an EC2 instance with an **instance profile**. `lab-s3-reader` cannot be used for this: its trust policy trusts Alice, not `ec2.amazonaws.com`. Create a new role (console: *Create role → AWS service → EC2*, which also creates the instance profile; or CLI):
+
+```bash
+cat > trust-ec2.json <<EOF
+{ "Version":"2012-10-17","Statement":[{"Effect":"Allow",
+  "Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}
+EOF
+aws iam create-role --role-name lab-ec2-s3-reader --assume-role-policy-document file://trust-ec2.json
+aws iam attach-role-policy --role-name lab-ec2-s3-reader --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
+aws iam attach-role-policy --role-name lab-ec2-s3-reader --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore   # for Session Manager
+aws iam create-instance-profile --instance-profile-name lab-ec2-s3-reader
+aws iam add-role-to-instance-profile --instance-profile-name lab-ec2-s3-reader --role-name lab-ec2-s3-reader
+```
+
+Launch the instance with *Advanced details → IAM instance profile → `lab-ec2-s3-reader`*, connect (Session Manager or EC2 Instance Connect) and run:
 
 ```bash
 TOKEN=$(curl -sX PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
