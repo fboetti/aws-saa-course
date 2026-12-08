@@ -4,6 +4,48 @@ How the building blocks from [Regions](../regions/README.md) and
 [Availability Zones](../availability-zones/README.md) combine into designs the SAA exam
 asks about.
 
+## RPO and RTO
+
+Two numbers that define a disaster recovery (DR) requirement.
+
+| Term | Full name | Question it answers | Measured |
+|---|---|---|---|
+| **RPO** | Recovery **Point** Objective | How much **data** can I afford to lose? | Backwards from the disaster to the last good copy of the data |
+| **RTO** | Recovery **Time** Objective | How long can the system be **down**? | Forwards from the disaster until service is restored |
+
+```text
+  last backup /          DISASTER            service
+  replica                   │                restored
+      │◄──────  RPO  ──────►│◄──────  RTO  ──────►│
+ ─────●─────────────────────✕─────────────────────●────────► time
+   data lost = everything written in this gap      downtime = this gap
+```
+
+Example: backups every hour means **RPO = 1 hour** (up to 1 hour of data lost). If it takes
+4 hours to rebuild and bring the app back, **RTO = 4 hours**.
+
+**Smaller is better, and costs more.** Lower RPO/RTO means more replication and more
+standing infrastructure.
+
+| Strategy | RPO | RTO | Cost |
+|---|---|---|---|
+| **Backup and restore** | Hours | Hours (24h+) | $ |
+| **Pilot light** (data replicated, core resources off) | Minutes | Tens of minutes to hours | $$ |
+| **Warm standby** (scaled-down copy running) | Seconds to minutes | Minutes | $$$ |
+| **Multi-site active-active** | Near zero | Near zero | $$$$ |
+
+What drives each number:
+- **RPO** is set by **how often data is copied**: backup frequency, replication lag
+  (synchronous = ~0, asynchronous = seconds or more).
+- **RTO** is set by **how fast you can bring the stack back**: pre-provisioned or not,
+  automated or manual failover, DNS TTL.
+
+Exam tips:
+- "Can lose **no data**" → low RPO → synchronous replication (Multi-AZ RDS, Aurora, DynamoDB Global Tables).
+- "Must be back in **minutes**" → low RTO → warm standby or active-active, automated failover.
+- "**Cheapest**, can tolerate hours" → backup and restore.
+- RPO and RTO are **independent**: you can have a tight RPO with a loose RTO, and vice versa.
+
 ## Picking the right scope
 
 | Requirement wording                                        | Scope        | Example tools |
@@ -41,8 +83,9 @@ Deployment steps in Terraform / CDK terms:
 
 ## Multi-region blueprint (disaster recovery)
 
-- **Backup and restore (pilot light):** snapshots or replicas copied to a second region;
-  cheapest, longest RTO.
+- **Backup and restore:** snapshots copied to a second region; cheapest, longest RTO.
+- **Pilot light:** data continuously replicated, but compute is switched off (or minimal)
+  until a failover.
 - **Warm standby:** a scaled-down copy of the stack running in the second region; failover
   by scaling up and shifting traffic.
 - **Active-active:** Route 53 latency or weighted routing to both regions, data replicated
