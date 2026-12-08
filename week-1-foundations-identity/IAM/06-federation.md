@@ -1,5 +1,7 @@
 # Identity Federation
 
+> **Step 6 of 13.** Needs [Cross-Account Roles](05-cross-account-roles.md) (trust policies, `AssumeRole`). Next: [Identity Center](07-identity-center.md), the managed workforce option.
+
 **Federation** = trusting an **external identity provider (IdP)** to authenticate users, then giving them **temporary AWS credentials** (through a role) instead of creating an IAM user for each person. AWS never sees the user's password; it trusts a signed assertion/token from the IdP.
 
 ```
@@ -88,7 +90,7 @@ A company portal authenticates users against its own directory, then calls `sts:
 ## Security details to know
 
 - Federated principals appear in policies as `"Principal": {"Federated": "..."}` in the **trust policy**; the role's permission policy defines what they can do.
-- Pass **session tags** from SAML/OIDC attributes to enable [ABAC](abac.md).
+- Pass **session tags** from SAML/OIDC attributes to enable [ABAC](08-abac.md).
 - Narrow a session further with a **session policy**.
 - Restrict who may assume the role with conditions on `SAML:` / provider-specific claims (`sub`, `aud`, `amr`).
 - Session duration: 1 h default, up to 12 h; users re-authenticate with the IdP afterward.
@@ -117,4 +119,4 @@ A company portal authenticates users against its own directory, then calls `sts:
 - Federation gives **temporary credentials**; it never creates IAM users.
 - Cognito **user pools** authenticate; **identity pools** authorize with AWS credentials.
 
-Related: [Identity Center](identity-center.md), [AWS STS](../API/sts.md), [Identities](identities.md).
+Related: [Identity Center](07-identity-center.md), [AWS STS](../API/sts.md), [Identities](01-identities.md).

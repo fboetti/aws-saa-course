@@ -57,7 +57,7 @@ The `-` gives a full login shell (home directory, `ec2-user` environment). Defau
 ## IAM Roles for EC2
 
 - Attach an **instance profile** (role) → temporary credentials via instance metadata. **Never** store access keys on instances.
-- See [IAM identities](../../week-1-foundations-identity/IAM/identities.md).
+- See [IAM identities](../../week-1-foundations-identity/IAM/01-identities.md).
 
 ## Other Security Features
 

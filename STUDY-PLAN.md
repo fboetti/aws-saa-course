@@ -10,9 +10,9 @@ A service that spans weeks stays in the first week that introduces it. For examp
 | Topic | Notes |
 |---|---|
 | Regions, AZs, shared responsibility | [concepts](week-1-foundations-identity/concepts/README.md), [regions](week-1-foundations-identity/concepts/regions/README.md), [availability-zones](week-1-foundations-identity/concepts/availability-zones/README.md) |
-| IAM: users, groups, roles, policies, MFA | [IAM](week-1-foundations-identity/IAM/README.md), [policies](week-1-foundations-identity/IAM/policies.md), [policy-evaluation](week-1-foundations-identity/IAM/policy-evaluation.md), [mfa](week-1-foundations-identity/IAM/mfa-passwords-credentials.md), [root-user](week-1-foundations-identity/IAM/root-user.md), [exam-tips](week-1-foundations-identity/IAM/exam-tips.md) |
-| STS, cross-account, federation, Identity Center | [API/sts](week-1-foundations-identity/API/sts.md), [cross-account-roles](week-1-foundations-identity/IAM/cross-account-roles.md), [federation](week-1-foundations-identity/IAM/federation.md), [identity-center](week-1-foundations-identity/IAM/identity-center.md) |
-| Multi-account | 🆕 [Organizations](week-1-foundations-identity/Organizations/README.md), [SCPs](week-1-foundations-identity/IAM/permission-boundaries-scps.md) |
+| IAM: users, groups, roles, policies, MFA | [IAM](week-1-foundations-identity/IAM/README.md), [policies](week-1-foundations-identity/IAM/02-policies.md), [policy-evaluation](week-1-foundations-identity/IAM/04-policy-evaluation.md), [mfa](week-1-foundations-identity/IAM/10-mfa-passwords-credentials.md), [root-user](week-1-foundations-identity/IAM/09-root-user.md), [exam-tips](week-1-foundations-identity/IAM/13-exam-tips.md) |
+| STS, cross-account, federation, Identity Center | [API/sts](week-1-foundations-identity/API/sts.md), [cross-account-roles](week-1-foundations-identity/IAM/05-cross-account-roles.md), [federation](week-1-foundations-identity/IAM/06-federation.md), [identity-center](week-1-foundations-identity/IAM/07-identity-center.md) |
+| Multi-account | 🆕 [Organizations](week-1-foundations-identity/Organizations/README.md), [SCPs](week-1-foundations-identity/IAM/03-permission-boundaries-scps.md) |
 | API basics | [access-keys](week-1-foundations-identity/API/access-keys.md), [sigv4](week-1-foundations-identity/API/sigv4.md), [exponential-backoff](week-1-foundations-identity/API/exponential-backoff.md) |
 | Labs | 1 secure account, 2 least-privilege policy, 3 cross-account STS, 4 Organizations + SCP |
 
@@ -86,7 +86,7 @@ A service that spans weeks stays in the first week that introduces it. For examp
   - SG vs NACL · Gateway vs Interface endpoint · Peering vs Transit Gateway vs PrivateLink
   - EBS vs EFS vs FSx vs S3 · RDS Multi-AZ vs Read Replica · Secrets Manager vs Parameter Store
   - KMS vs CloudHSM · WAF vs Shield vs Firewall Manager · CloudFront vs Global Accelerator
-- Per-service cheat sheets: [EC2/exam-tips](week-4-compute-decoupling/EC2/exam-tips.md), [IAM/exam-tips](week-1-foundations-identity/IAM/exam-tips.md).
+- Per-service cheat sheets: [EC2/exam-tips](week-4-compute-decoupling/EC2/exam-tips.md), [IAM/exam-tips](week-1-foundations-identity/IAM/13-exam-tips.md).
 
 ## Out-of-exam / extra reading (not in the weekly plan)
 [AIDevTools](extra-out-of-scope/AIDevTools%20(services%20aggregator)/README.md), [MachineLearning](extra-out-of-scope/MachineLearning/README.md), [MediaConvert](extra-out-of-scope/MediaConvert/README.md), [ElasticTranscoder](extra-out-of-scope/ElasticTranscoder%20(discontinued)/README.md), [DeviceFarm](extra-out-of-scope/DeviceFarm/README.md), [Lambda labs](week-4-compute-decoupling/Lambda/basic/README.md).

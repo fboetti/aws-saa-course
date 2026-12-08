@@ -1,23 +1,12 @@
 # IAM Identities: Root, Users, Groups and Roles
 
+> **Step 1 of 13.** *Who can exist in an account?* Next you learn what each identity is allowed to do: [Policies](02-policies.md).
+
 ## Root user
 
-Created with the account; signs in with the **email + password** and has **unrestricted** access that **cannot be limited by IAM policies** (SCPs *can* restrict the root of a *member* account).
+Created with the account; signs in with **email + password** and has **unrestricted access that IAM policies cannot limit** (an SCP can restrict the root of a *member* account). Use it only for the few root-only tasks, protect it with MFA, and never create access keys for it.
 
-Full details: [Root User](root-user.md).
-
-Best practice: enable **MFA**, delete/never create access keys, don't use for daily work, store credentials in a safe.
-
-**Tasks that require root** (classic exam list):
-
-- Change account settings (account name, email, root password, root access keys)
-- Close the AWS account
-- Change or cancel the AWS Support plan
-- Restore IAM user permissions (when the last admin locked themselves out)
-- Activate IAM access to the Billing console
-- Enable **MFA Delete** on an S3 bucket (root of the bucket-owning account)
-- Edit or delete an S3 bucket policy that denies all principals
-- Register as a seller in the Reserved Instance Marketplace
+Everything else (root-only task list, hardening, compromise response) is in **[Root User](09-root-user.md)**.
 
 ## IAM users
 
@@ -102,12 +91,9 @@ EC2 instance → instance profile → IAM role → temporary creds via IMDS (169
 - Use **IMDSv2** (session-token based) to blunt SSRF attacks.
 - Never store access keys on the instance.
 
-## Cross-account access: two ways
+## Cross-account access
 
-| Method | How | Caller keeps own permissions? |
-|---|---|---|
-| **Assume a role** in the target account | Trust policy + `sts:AssumeRole` permission on caller | No (uses role's) |
-| **Resource-based policy** (S3, SQS, SNS, KMS, Lambda…) | Policy names the other account's principal | **Yes** |
+Two ways: **assume a role** in the other account, or use a **resource-based policy** (the caller keeps its own identity). Comparison and examples: [Cross-Account Roles](05-cross-account-roles.md).
 
 ## Exam traps
 
@@ -115,4 +101,3 @@ EC2 instance → instance profile → IAM role → temporary creds via IMDS (169
 - Roles don't have passwords or permanent keys.
 - "Application on EC2 needs S3 access" → **instance profile role**, not keys.
 - Service-linked roles can't be edited; you only delete them when the service no longer uses them.
-- Root user cannot be restricted by IAM policies.

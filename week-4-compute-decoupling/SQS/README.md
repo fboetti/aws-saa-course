@@ -201,7 +201,7 @@ A **DLQ** is another SQS queue that receives messages that **could not be proces
 
 ## ABAC (Attribute-Based Access Control)
 
-SQS supports **ABAC**: authorize access using **tags** on queues and on principals instead of listing queue ARNs in every policy. See [IAM ABAC](../../week-1-foundations-identity/IAM/abac.md) for the general model.
+SQS supports **ABAC**: authorize access using **tags** on queues and on principals instead of listing queue ARNs in every policy. See [IAM ABAC](../../week-1-foundations-identity/IAM/08-abac.md) for the general model.
 
 - **Tag the queue** (`TagQueue`, or `Tags` at `CreateQueue`), e.g. `Project=Blue`, and **tag the principal** (IAM user/role, or a session tag) with the same key.
 - A single policy then grants access to **every queue whose tag matches** the caller's tag. New queues need only a tag, not a policy edit.

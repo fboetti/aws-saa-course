@@ -1,5 +1,7 @@
 # IAM Identity Center (successor to AWS SSO)
 
+> **Step 7 of 13.** Builds on [Federation](06-federation.md): Identity Center is the managed, multi-account way to federate your workforce.
+
 Central **workforce** sign-on for many AWS accounts and business apps.
 
 ## AWS Single Sign-On (AWS SSO) in brief
@@ -47,17 +49,10 @@ Identity source ──► Identity Center ──► Assignment ──► role in
 - CLI: `aws configure sso`, `aws sso login --profile x`.
 - Supports **MFA**, session duration (1–12 h), and **ABAC** with attributes from the IdP.
 - Also grants access to SAML apps (Salesforce, Slack, custom) and EC2 Windows via SSO.
-- Free.
 
-## Federation options compared
+## When *not* to use it
 
-| Need | Use |
-|---|---|
-| Employees → many AWS accounts, central | **IAM Identity Center** |
-| Employees → single account, existing SAML IdP | IAM SAML identity provider + role |
-| Mobile/web app customers sign in | **Amazon Cognito** (user pools + identity pools) |
-| Kubernetes/GitHub Actions/OIDC workloads | IAM OIDC provider + `AssumeRoleWithWebIdentity` |
-| Microsoft AD on AWS | AWS Managed Microsoft AD (+ trust) |
+Customers of a mobile/web app → **Cognito**. CI/CD and Kubernetes workloads → **OIDC provider + role**. One account with an existing SAML IdP → **IAM SAML provider + role**. Full comparison: [Federation: choosing quickly](06-federation.md#choosing-quickly).
 
 ## Exam hints
 

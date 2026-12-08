@@ -2,24 +2,36 @@
 
 Notes on **AWS Identity and Access Management (IAM)**, the service that decides **who** can do **what** on **which** resource. Follows the IAM section of the [freeCodeCamp AWS SAA course](https://www.youtube.com/watch?v=c3Cn4xYfxJY&t=63222s) (section starts around **17:33:42**), refined for the **SAA-C03** exam.
 
-| Note | Read it for |
-|---|---|
-| **This page** | The whole IAM map: identities, policies, evaluation, federation, exam facts |
-| [Identities: Users, Groups, Roles](identities.md) | Root user, IAM users, groups, roles, service-linked roles, instance profiles, trust policies |
-| [Root User](root-user.md) | Root-only tasks, hardening checklist, SCP guardrail, compromise response, exam traps |
-| [Cross-Account Roles](cross-account-roles.md) | Trust + permission policies, AssumeRole, External ID, role vs resource policy |
-| [IAM Policies](policies.md) | Policy JSON anatomy, policy types, managed vs inline, identity vs resource-based, conditions |
-| [Policy Evaluation Logic](policy-evaluation.md) | How AWS decides allow/deny: explicit deny, same- vs cross-account, the flowchart |
-| [Permission Boundaries and SCPs](permission-boundaries-scps.md) | Guardrails that cap permissions: boundaries, SCPs, session policies and how they intersect |
-| [ABAC and Tags](abac.md) | Attribute-based access control with tags vs classic RBAC |
-| [MFA, Passwords and Credentials](mfa-passwords-credentials.md) | MFA types, password policy, access keys, credential report, rotation, root hardening |
-| [Identity Federation](federation.md) | SAML, OIDC, Cognito, brokers, AD: how external identities get temporary credentials, with examples |
-| [IAM Identity Center](identity-center.md) | Workforce SSO across accounts, permission sets, external IdPs |
-| [Monitoring and Auditing](monitoring-auditing.md) | Credential report, Access Advisor, Access Analyzer, CloudTrail, policy simulator |
-| [Least Privilege](least-privilege.md) | The principle in practice: scoping actions/resources/conditions, tools to get there, exam scenarios |
-| [Exam Info and Tips](exam-tips.md) | Scenario → answer cheat sheet, traps, quick-fire facts |
+## Study path
 
-Related notes elsewhere in this repo: [AWS STS](../API/sts.md), [Access Keys](../API/access-keys.md), [SigV4](../API/sigv4.md).
+Read in this order: each note builds on the previous ones. The steps are grouped into five stages.
+
+| # | Note | Question it answers |
+|---|---|---|
+| **A. Core model: who, what, how AWS decides** | | |
+| 1 | [Identities: Root, Users, Groups, Roles](01-identities.md) | Who can exist in an account? Trust policies, service roles, instance profiles |
+| 2 | [Policies](02-policies.md) | What can they do? JSON anatomy, ARNs, policy types, managed vs inline, conditions |
+| 3 | [Permission Boundaries, SCPs, Session Policies](03-permission-boundaries-scps.md) | What *caps* permissions? Guardrails that limit but never grant |
+| 4 | [Policy Evaluation Logic](04-policy-evaluation.md) | How does AWS combine all of it into allow/deny? |
+| **B. Access beyond one account and one user** | | |
+| 5 | [Cross-Account Roles](05-cross-account-roles.md) | How does another account get in? Trust + permission, External ID, role vs resource policy |
+| 6 | [Identity Federation](06-federation.md) | How do external identities (SAML, OIDC, Cognito) get temporary credentials? |
+| 7 | [IAM Identity Center](07-identity-center.md) | How do employees sign in once to many accounts? |
+| 8 | [ABAC and Tags](08-abac.md) | How do I scale permissions with tags instead of policy sprawl? |
+| **C. Securing credentials** | | |
+| 9 | [Root User](09-root-user.md) | Root-only tasks, hardening, compromise response |
+| 10 | [MFA, Passwords and Credentials](10-mfa-passwords-credentials.md) | MFA types, password policy, credential lifecycle (keys and STS have [their own notes](../API/README.md)) |
+| **D. Operating it well** | | |
+| 11 | [Monitoring and Auditing](11-monitoring-auditing.md) | Credential report, Access Advisor, Access Analyzer, CloudTrail, simulator |
+| 12 | [Least Privilege](12-least-privilege.md) | Putting it all together: tools, JEA/JIT, adaptive access |
+| **E. Revision** | | |
+| 13 | [Exam Info and Tips](13-exam-tips.md) | Scenario → answer sheet, numbers to memorise, wrong-answer patterns |
+
+Related notes elsewhere: [AWS STS](../API/sts.md), [Access Keys](../API/access-keys.md), [SigV4](../API/sigv4.md), [Organizations](../Organizations/README.md).
+
+**Practice:** hands-on labs for every step are in [Exercises](exercises.md).
+
+**Short on time?** Steps 1, 2, 4, 5 and 13 cover the most-tested material.
 
 ## What is IAM?
 
@@ -57,7 +69,7 @@ AWS account
 | **Permission boundary** | Maximum permissions an identity may ever have (never grants by itself) |
 | **SCP** | Organization-level maximum permissions for member accounts (never grants by itself) |
 | **Session policy** | Inline filter passed when assuming a role/federating; narrows the session |
-| **ARN** | `arn:partition:service:region:account-id:resource` — how policies name resources; globally unique ([details](policies.md#arns-amazon-resource-names)) |
+| **ARN** | `arn:partition:service:region:account-id:resource` — how policies name resources; globally unique ([details](02-policies.md#arns-amazon-resource-names)) |
 
 ## Users vs Roles — the Core Decision
 
@@ -77,7 +89,7 @@ AWS account
 3. Otherwise an **Allow** must exist in the identity-based or resource-based policy (same account) — and must **not** be blocked by an SCP, permission boundary or session policy.
 4. No allow found → implicit deny.
 
-Details and the cross-account variant: [Policy Evaluation Logic](policy-evaluation.md).
+Details and the cross-account variant: [Policy Evaluation Logic](04-policy-evaluation.md).
 
 ## Security Best Practices (also exam answers)
 
@@ -89,19 +101,6 @@ Details and the cross-account variant: [Policy Evaluation Logic](policy-evaluati
 - **Rotate** credentials and **remove unused** users, keys and roles.
 - Use **conditions** (`aws:SourceIp`, `aws:MultiFactorAuthPresent`, `aws:PrincipalOrgID`, …) to tighten policies.
 - Use **SCPs** and **permission boundaries** as guardrails, **CloudTrail** for an audit trail.
-
-## Topics Covered in the Course
-
-> Outline of the IAM chapter as it maps to these notes (adjust to the exact video chapter titles if they differ).
-
-1. IAM core concepts — root user, users, groups, roles → [Identities](identities.md)
-2. IAM policies — structure, types, managed vs inline → [Policies](policies.md)
-3. Policy evaluation and cross-account access → [Policy Evaluation](policy-evaluation.md)
-4. Permission boundaries, SCPs → [Boundaries and SCPs](permission-boundaries-scps.md)
-5. ABAC → [ABAC](abac.md)
-6. MFA, password policy, credential report → [MFA and Credentials](mfa-passwords-credentials.md)
-7. IAM Identity Center (SSO) → [Identity Center](identity-center.md)
-8. Access Advisor, Access Analyzer → [Monitoring](monitoring-auditing.md)
 
 ## Exam Info (SAA-C03)
 
@@ -116,4 +115,4 @@ Most-tested ideas:
 - IAM Identity Center for multi-account workforce access; Cognito is for *application customers*, not employees.
 - Credential report (account-wide, CSV) vs Access Advisor (per-identity, last-accessed) vs Access Analyzer (external access findings).
 
-More: [Exam Info and Tips](exam-tips.md).
+More: [Exam Info and Tips](13-exam-tips.md).

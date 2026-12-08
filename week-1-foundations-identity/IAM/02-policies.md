@@ -1,5 +1,7 @@
 # IAM Policies
 
+> **Step 2 of 13.** *What is each identity allowed to do?* Policies grant; the next two steps cover what **limits** them ([Boundaries and SCPs](03-permission-boundaries-scps.md)) and how AWS **combines** them ([Evaluation](04-policy-evaluation.md)).
+
 A policy is a **JSON document** that defines permissions. It does nothing until attached to an identity or resource.
 
 ## Anatomy
@@ -41,6 +43,24 @@ Notes:
 - Identity-based policies **omit** `Principal` (it is implied); resource-based policies **require** it.
 - `NotAction` with `Allow` does **not** deny the rest — it allows everything *except* the listed actions.
 
+## Principal: who the policy applies to
+
+A **principal** is the entity making the request. The `Principal` element appears **only in resource-based policies**, including role trust policies. It says who the policy applies to.
+
+```json
+"Principal": { "AWS": "arn:aws:iam::111122223333:role/DevOps" }   // a role
+"Principal": { "AWS": "arn:aws:iam::111122223333:root" }          // the whole account
+"Principal": { "Service": "ec2.amazonaws.com" }                    // an AWS service
+"Principal": { "Federated": "arn:aws:iam::123456789012:saml-provider/Okta" }  // a SAML IdP
+"Principal": "*"                                                  // anyone (public)
+```
+
+- Can be: root user, IAM user, role / role session, federated user, AWS service, or an account (shorthand for "any principal in that account").
+- **Cannot be an IAM group** (a group is not an identity).
+- `arn:aws:iam::<account>:root` means the **whole account**, not just its root user.
+- `"Principal": "*"` makes the resource public, so watch S3 Block Public Access.
+- Identity-based policies have **no** `Principal`: it is implied (whoever the policy is attached to).
+
 ## ARNs (Amazon Resource Names)
 
 An ARN identifies **one resource anywhere in AWS**. It is **globally unique**, not just unique within a region, because the partition, region and account are part of it:
@@ -80,6 +100,22 @@ Some fields can be empty:
 | **Session policy** | Passed on AssumeRole / federation | No (limits) | Narrows one session |
 | **ACL** | Resource (S3, VPC NACL, WAF) | Yes (legacy) | Cross-account grants, not JSON policy |
 
+### What is an SCP?
+
+A **Service Control Policy (SCP)** is an **AWS Organizations** policy that sets the **maximum permissions** for the **member accounts** it is attached to. It is a guardrail: it **never grants** anything, it only defines what IAM policies in those accounts are *allowed* to grant.
+
+```
+effective permissions = what IAM policies allow  ∩  what the SCP allows
+```
+
+- Attach it to the organization **root**, an **OU** or a single **account**; it is inherited down the tree, and an action must be allowed at **every level**.
+- Applies to **every principal** in the target accounts, **including each account's root user**.
+- Does **not** apply to the **management account** or to **service-linked roles**.
+- Typical uses: deny unapproved regions, block leaving the organization, stop CloudTrail/GuardDuty from being disabled.
+- Even with an SCP "allow", the principal still needs an Allow in an identity-based or resource-based policy.
+
+Full details and examples: [Permission Boundaries, SCPs and Session Policies](03-permission-boundaries-scps.md#service-control-policies-scps).
+
 ## Identity-based policies: AWS managed vs customer managed vs inline
 
 Three ways to package the same JSON permissions. "Managed" means the policy is a **standalone object with its own ARN** that you attach to many identities; "inline" means it is **embedded** in a single identity.
@@ -100,7 +136,7 @@ Three ways to package the same JSON permissions. "Managed" means the policy is a
 
 ### Which to pick
 
-- **AWS managed** — fastest, covers common cases, but often broader than needed (e.g. `AmazonS3FullAccess` covers every bucket). Good starting point; tighten later with [Access Advisor / Access Analyzer](monitoring-auditing.md).
+- **AWS managed** — fastest, covers common cases, but often broader than needed (e.g. `AmazonS3FullAccess` covers every bucket). Good starting point; tighten later with [Access Advisor / Access Analyzer](11-monitoring-auditing.md).
 - **Customer managed** — the default choice for real workloads: scoped to your resources, reusable, versioned, auditable ("who uses this policy?" is one console click).
 - **Inline** — only when you need a strict 1:1 link, so the policy can't be attached to anything else and disappears with the identity. Also what you get from `put-user-policy` / `put-role-policy`.
 
@@ -128,7 +164,7 @@ Examples: S3 bucket policy, SQS/SNS queue-topic policy, KMS key policy, Lambda r
 | `aws:MultiFactorAuthPresent` | Require MFA |
 | `aws:RequestedRegion` | Limit regions |
 | `aws:PrincipalOrgID` | Allow anyone in the Organization |
-| `aws:PrincipalTag/*`, `aws:ResourceTag/*`, `aws:RequestTag/*` | [ABAC](abac.md) |
+| `aws:PrincipalTag/*`, `aws:ResourceTag/*`, `aws:RequestTag/*` | [ABAC](08-abac.md) |
 | `aws:SecureTransport` | Force HTTPS |
 | `aws:CurrentTime` | Time windows |
 | `s3:x-amz-server-side-encryption` | Force encryption on upload |

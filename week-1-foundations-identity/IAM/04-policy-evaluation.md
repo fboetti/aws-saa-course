@@ -1,5 +1,7 @@
 # Policy Evaluation Logic
 
+> **Step 4 of 13.** The capstone of the core: puts [Policies](02-policies.md) and [Boundaries/SCPs](03-permission-boundaries-scps.md) together to decide allow vs deny.
+
 How AWS decides whether a request is allowed.
 
 ## The three rules

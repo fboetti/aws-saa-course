@@ -1,5 +1,7 @@
 # IAM — Exam Info and Tips (SAA-C03)
 
+> **Step 13 of 13.** Revision sheet: read after the other notes.
+
 ## Scenario → answer
 
 | Scenario | Answer |
@@ -25,7 +27,7 @@
 | Force HTTPS to S3 | `aws:SecureTransport` deny |
 | Only allow users in my Organization | `aws:PrincipalOrgID` |
 
-Least privilege has its own note: [Principle of Least Privilege](least-privilege.md).
+Least privilege has its own note: [Principle of Least Privilege](12-least-privilege.md).
 
 ## Core rules to memorise
 

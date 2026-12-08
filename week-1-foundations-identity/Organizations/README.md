@@ -25,7 +25,7 @@
 - Affects **all users and roles** of member accounts, **including root user** of the member account.
 - Does **not** affect **service-linked roles** and the **management account**.
 
-See also [IAM/permission-boundaries-scps.md](../IAM/permission-boundaries-scps.md).
+See also [IAM/03-permission-boundaries-scps.md](../IAM/03-permission-boundaries-scps.md).
 
 ## Benefits
 

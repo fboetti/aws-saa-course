@@ -1,5 +1,7 @@
 # ABAC — Attribute-Based Access Control
 
+> **Step 8 of 13.** Needs [Policies](02-policies.md) (conditions) and [Federation](06-federation.md) (session tags).
+
 Authorize based on **tags** (attributes) instead of enumerating resources per identity.
 
 | | RBAC (classic IAM) | ABAC |

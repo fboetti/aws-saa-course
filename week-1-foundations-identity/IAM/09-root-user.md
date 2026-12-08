@@ -1,5 +1,7 @@
 # The AWS Account Root User
 
+> **Step 9 of 13.** Securing the account: first the root user, then [MFA and credentials](10-mfa-passwords-credentials.md).
+
 The identity created with the account, signed in with the **email address + password** used at sign-up. It has **complete, unrestricted access** to every service and resource in the account, including billing.
 
 ## Key facts
@@ -105,4 +107,4 @@ Detect root activity with a CloudWatch Events/EventBridge rule on CloudTrail `us
 - Root MFA is protected by AWS but **don't** tie it to one person's phone with no recovery.
 - The account **root user email** is not the same as the **IAM user** sign-in; IAM users sign in with account ID/alias.
 
-Related: [Identities](identities.md), [MFA and Credentials](mfa-passwords-credentials.md), [Permission Boundaries and SCPs](permission-boundaries-scps.md), [Monitoring and Auditing](monitoring-auditing.md).
+Related: [Identities](01-identities.md), [MFA and Credentials](10-mfa-passwords-credentials.md), [Permission Boundaries and SCPs](03-permission-boundaries-scps.md), [Monitoring and Auditing](11-monitoring-auditing.md).

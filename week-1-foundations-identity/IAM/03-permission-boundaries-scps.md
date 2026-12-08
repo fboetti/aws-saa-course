@@ -1,5 +1,7 @@
 # Permission Boundaries, SCPs and Session Policies
 
+> **Step 3 of 13.** Needs [Policies](02-policies.md). These are the layers that *cap* permissions; [Policy Evaluation](04-policy-evaluation.md) shows how they combine with grants.
+
 Three different guardrails that **limit** but never **grant**.
 
 | | Permission boundary | SCP | Session policy |

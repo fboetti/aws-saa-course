@@ -1,5 +1,7 @@
 # Monitoring and Auditing IAM
 
+> **Step 11 of 13.** The tools that show what is used, shared or misconfigured. They feed [Least Privilege](12-least-privilege.md).
+
 | Tool | Scope | Answers |
 |---|---|---|
 | **Credential report** | Account (CSV) | Which users have passwords/keys/MFA, when last used/rotated? |

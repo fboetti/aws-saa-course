@@ -1,5 +1,7 @@
 # Cross-Account Roles
 
+> **Step 5 of 13.** Needs [Identities](01-identities.md) (roles, trust policy) and [Evaluation](04-policy-evaluation.md) (both sides must allow). [Federation](06-federation.md) reuses the same `AssumeRole` mechanics for external identities.
+
 A **role in Account B (trusting)** that principals from **Account A (trusted)** can assume to get **temporary credentials** in B. No IAM user or keys are created in B.
 
 ```
@@ -91,4 +93,4 @@ For SaaS vendors, add `sts:ExternalId` to the trust policy to prevent the **conf
 - "Restrict to org members" → `aws:PrincipalOrgID` condition in the trust policy.
 - "Switch Role" is a console feature, `AssumeRole` is the API.
 
-Related: [Identities](identities.md), [AWS STS](../API/sts.md), [Policy Evaluation](policy-evaluation.md), [Federation](federation.md).
+Related: [Identities](01-identities.md), [AWS STS](../API/sts.md), [Policy Evaluation](04-policy-evaluation.md), [Federation](06-federation.md).

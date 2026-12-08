@@ -44,7 +44,7 @@ curl -H "X-aws-ec2-metadata-token: $TOKEN" \
 
 ## Tags
 
-- Key/value labels for cost allocation, automation, ABAC ([ABAC](../../week-1-foundations-identity/IAM/abac.md)).
+- Key/value labels for cost allocation, automation, ABAC ([ABAC](../../week-1-foundations-identity/IAM/08-abac.md)).
 - Can be exposed in IMDS if enabled.
 
 ## Exam Tips
