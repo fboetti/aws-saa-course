@@ -49,6 +49,7 @@ A **principal** is the entity making the request. The `Principal` element appear
 
 ```json
 "Principal": { "AWS": "arn:aws:iam::111122223333:role/DevOps" }   // a role
+"Principal": { "AWS": "arn:aws:iam::111122223333:user/lab-alice" }   // a user
 "Principal": { "AWS": "arn:aws:iam::111122223333:root" }          // the whole account
 "Principal": { "Service": "ec2.amazonaws.com" }                    // an AWS service
 "Principal": { "Federated": "arn:aws:iam::123456789012:saml-provider/Okta" }  // a SAML IdP

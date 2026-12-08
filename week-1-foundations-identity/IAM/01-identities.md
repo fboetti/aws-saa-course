@@ -33,6 +33,12 @@ A **collection of users** to attach permissions to in bulk.
 - Users need not belong to any group.
 - Default quota: 300 groups per account.
 
+### What you can attach to a group
+
+- **Policies only** (AWS-managed, customer-managed, or inline). **Roles cannot be attached to a group**: roles are *assumed*, not attached.
+- To let a group's members use a role, attach a policy to the group allowing `sts:AssumeRole` on that role's ARN. The role's trust policy must also trust the account or those users.
+- Exam trap: "give a group access to a role" → group policy granting `sts:AssumeRole`, not attaching the role.
+
 ## IAM roles
 
 An identity with **permissions but no long-term credentials**. Anyone/anything trusted can **assume** it and receives **temporary credentials** from STS.
@@ -73,6 +79,8 @@ Example trust policy letting EC2 assume the role:
 | **Instance profile** | Container that passes a role to an EC2 instance; console creates it automatically, CLI/CFN need it explicit |
 | **Cross-account role** | Trust policy names the other account; both sides need permission |
 | **Federated role** | Trust names a SAML/OIDC provider |
+
+> "Flavours" = kinds/variants of the same IAM role construct, not separate resource types. They're different angles and can overlap (e.g. a service role attached to an EC2 instance via an instance profile). Exam tip: identify the flavour from the scenario to pick the right trust policy and who manages the permissions.
 
 ### Assuming a role
 
