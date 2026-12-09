@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# load-env - inject the repo-root .env into the CURRENT shell.
+# load-env - inject an env file (default: repo-root .env) into the CURRENT shell.
 #
 # Must be SOURCED, not executed (an executed script would export its vars
 # only inside its own child process, which then exits):
 #
-#   source ./bin/load-env      # or:  . ./bin/load-env
+#   source ./bin/load-env                 # loads <repo-root>/.env
+#   source ./bin/load-env .env.account-b  # loads <repo-root>/.env.account-b
+#   source ./bin/load-env /abs/path/.env  # absolute paths are used as-is
 #
 # Works under bash and zsh.
 #
@@ -14,6 +16,7 @@
 #   Gitpod env   -> https://www.gitpod.io/docs/environment-variables
 
 _load_env() {
+  local env_name="${1:-}"                                   # optional env filename; "" -> .env
   local repo_root env_file line key value count=0 skipped=0 lineno=0
 
   # Repo root: Gitpod env var, else git, else relative to this script.
@@ -27,11 +30,15 @@ _load_env() {
       repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
     fi
   fi
-  env_file="${repo_root}/.env"
+  [[ -z "${env_name}" ]] && env_name=".env"
+  case "${env_name}" in
+    /*) env_file="${env_name}" ;;                           # absolute path
+    *)  env_file="${repo_root}/${env_name}" ;;              # relative to repo root
+  esac
 
   if [[ ! -f "${env_file}" ]]; then
-    echo "load-env: no .env found at ${env_file}" >&2
-    echo "load-env: copy .env.example -> .env and fill in your values (it is gitignored)." >&2
+    echo "load-env: no env file found at ${env_file}" >&2
+    echo "load-env: (for the default) copy .env.example -> .env and fill in your values (it is gitignored)." >&2
     unset -f _load_env                                      # cleanup on this path too
     return 1
   fi
@@ -90,7 +97,7 @@ _load_env() {
 }
 
 if (return 0 2>/dev/null); then                             # am I being sourced?
-  _load_env
+  _load_env "${1:-}"
 else
   echo "load-env: run this with:  source ./bin/load-env" >&2
   echo "load-env: executing it directly would not export the vars in your shell." >&2

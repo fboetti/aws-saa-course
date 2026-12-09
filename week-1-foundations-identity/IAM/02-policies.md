@@ -135,6 +135,29 @@ Three ways to package the same JSON permissions. "Managed" means the policy is a
 | Best for | Quick start, broad job functions | Least-privilege, org-specific permissions | A permission that must never be reused or detached by mistake |
 | Examples | `AdministratorAccess`, `ReadOnlyAccess`, `PowerUserAccess` | `S3-ReportsBucket-ReadOnly` | A one-off exception on a single role |
 
+### Example: identity-based policy
+
+Attached to the **role/user/group** (here, a customer managed policy `S3-ReportsBucket-ReadOnly`). It says *what the identity can do*. There is **no `Principal`**: the principal is whoever the policy is attached to.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadReports",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::reports-bucket",
+        "arn:aws:s3:::reports-bucket/*"
+      ]
+    }
+  ]
+}
+```
+
+Attach it to the `DevOps` role: anyone assuming `DevOps` can read `reports-bucket`. If the bucket is in the **same account**, this alone is enough.
+
 ### Which to pick
 
 - **AWS managed** — fastest, covers common cases, but often broader than needed (e.g. `AmazonS3FullAccess` covers every bucket). Good starting point; tighten later with [Access Advisor / Access Analyzer](11-monitoring-auditing.md).
@@ -150,6 +173,41 @@ Note: "managed policy" in exam wording usually means both AWS managed and custom
 ## Resource-based policies
 
 Examples: S3 bucket policy, SQS/SNS queue-topic policy, KMS key policy, Lambda resource policy, ECR repository policy, Secrets Manager resource policy, **role trust policy**.
+
+### Example: resource-based policy
+
+An S3 **bucket policy** attached to `reports-bucket` (account `111122223333`). It says *who can use this resource*, so `Principal` is **required**. Here it lets a role from another account (`444455556666`) read the bucket:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowAnalystRoleFromOtherAccount",
+      "Effect": "Allow",
+      "Principal": { "AWS": "arn:aws:iam::444455556666:role/Analyst" },
+      "Action": ["s3:GetObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::reports-bucket",
+        "arn:aws:s3:::reports-bucket/*"
+      ]
+    }
+  ]
+}
+```
+
+Because this is **cross-account**, this is only half the story: the `Analyst` role in `444455556666` also needs an **identity-based policy** allowing the same S3 actions (like the example above). Both sides must allow.
+
+### Identity-based vs resource-based at a glance
+
+| | Identity-based | Resource-based |
+|---|---|---|
+| Attached to | User / group / role | The resource (bucket, queue, key…) |
+| `Principal` element | Absent (implied) | **Required** |
+| Answers | "What can this identity do?" | "Who can access this resource?" |
+| Cross-account | Needs the resource side to allow too | Can grant directly, but the caller's side must allow too |
+
+### Notes
 
 - Can grant **cross-account** access directly.
 - When a principal in the **same account** is named, identity *or* resource policy alone is enough.
@@ -174,11 +232,54 @@ Operators: `StringEquals`, `StringLike`, `ArnLike`, `IpAddress`, `NotIpAddress`,
 
 ## Policy variables
 
-`${aws:username}` makes one policy per-user:
+Policy variables are **placeholders** that AWS replaces with values from the request at evaluation time. `${aws:username}` becomes the name of the IAM user making the call, so **one policy behaves differently for each user**: write it once, attach it to a group, and every member gets access to their own slice.
 
 ```json
 "Resource": "arn:aws:s3:::company-home/${aws:username}/*"
 ```
+
+For `alice` this resolves to `arn:aws:s3:::company-home/alice/*`; for `bob`, to `arn:aws:s3:::company-home/bob/*`.
+
+### When it is useful
+
+Many identities need the same *shape* of access to *their own* part of a resource. Without variables you would need one policy per user and an edit every time someone joins.
+
+- **Per-user S3 home folders** (the classic case): a private prefix per employee in one shared bucket.
+- **Per-user DynamoDB items**: `${aws:userid}` or `${cognito-identity.amazonaws.com:sub}` in a `dynamodb:LeadingKeys` condition.
+- **Self-service IAM**: users manage only their own MFA device or access keys, e.g. `arn:aws:iam::*:user/${aws:username}`.
+
+### Example: S3 home folder policy
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListOwnPrefix",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::company-home",
+      "Condition": {
+        "StringLike": { "s3:prefix": "${aws:username}/*" }
+      }
+    },
+    {
+      "Sid": "ReadWriteOwnObjects",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::company-home/${aws:username}/*"
+    }
+  ]
+}
+```
+
+`s3:ListBucket` targets the **bucket** ARN, so the per-user restriction goes in an `s3:prefix` condition instead of `Resource`.
+
+### Caveats
+
+- Requires `"Version": "2012-10-17"`. With `2008-10-17` the variable is treated as literal text.
+- `aws:username` is only set for **IAM users**. For roles use `${aws:userid}` or, with [ABAC](08-abac.md), `${aws:PrincipalTag/team}`.
+- Variables only substitute values from the request. They do not grant anything by themselves.
 
 ## Limits worth remembering
 

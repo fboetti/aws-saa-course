@@ -19,7 +19,7 @@ Request
   │
   ├─ Organization SCP / RCP allows the action?   no ──► DENY
   │
-  ├─ Resource-based policy allows the principal? yes ──► ALLOW   (same-account only*)
+  ├─ Resource-based policy allows the principal and identity don't? yes ──► ALLOW   (same-account only*)
   │
   ├─ Permission boundary allows?   (if set)      no ──► DENY
   │

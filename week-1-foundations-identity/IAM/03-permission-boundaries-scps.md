@@ -49,6 +49,11 @@ Part of **AWS Organizations**; apply to every principal in the target accounts (
 - **Do not** affect the management account, and do not affect **service-linked roles**.
 - Require "All features" mode of Organizations.
 
+**Service-linked role (SLR):** a role **predefined by an AWS service** that lets that service act in your account on your behalf. Only the service can assume it, you can't edit its permissions, and it lives under `/aws-service-role/`. SCPs skip it so a strict guardrail can't break the service itself.
+
+- Examples: `AWSServiceRoleForElasticLoadBalancing`, `AWSServiceRoleForAutoScaling`, `AWSServiceRoleForOrganizations`.
+- Not the same as a **service role** you create and pass to a service (e.g. a Lambda execution role): SCPs **do** apply to those.
+
 Typical SCPs:
 
 - Deny leaving the organization
