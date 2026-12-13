@@ -68,7 +68,7 @@ Least privilege has its own note: [Principle of Least Privilege](12-least-privil
 
 ## Related services (often paired with IAM in questions)
 
-- **STS** — temporary credentials: [notes](../API/sts.md)
+- **STS** — temporary credentials: [notes](../API/02-sts.md)
 - **Organizations / Control Tower** — SCPs, multi-account governance
 - **KMS** — key policies + grants
 - **Cognito** — customer identity (user pools: authentication; identity pools: AWS credentials)

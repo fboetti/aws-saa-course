@@ -87,7 +87,7 @@ Example trust policy letting EC2 assume the role:
 - API: `sts:AssumeRole` (also `AssumeRoleWithSAML`, `AssumeRoleWithWebIdentity`).
 - Returns `AccessKeyId`, `SecretAccessKey`, `SessionToken` valid **15 min – 12 h** (default 1 h; role-chaining capped at **1 h**).
 - When you assume a role you **give up** your original permissions for that session and get the role's.
-- Details: [AWS STS](../API/sts.md).
+- Details: [AWS STS](../API/02-sts.md).
 
 ### EC2 and instance profiles
 

@@ -119,4 +119,4 @@ A company portal authenticates users against its own directory, then calls `sts:
 - Federation gives **temporary credentials**; it never creates IAM users.
 - Cognito **user pools** authenticate; **identity pools** authorize with AWS credentials.
 
-Related: [Identity Center](07-identity-center.md), [AWS STS](../API/sts.md), [Identities](01-identities.md).
+Related: [Identity Center](07-identity-center.md), [AWS STS](../API/02-sts.md), [Identities](01-identities.md).

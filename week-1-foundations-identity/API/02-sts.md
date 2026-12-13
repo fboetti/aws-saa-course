@@ -1,5 +1,7 @@
 # AWS STS (Security Token Service)
 
+> **Step 2 of 5.** Needs [Access Keys](01-access-keys.md) (the long-term credential STS replaces). The IAM side of the same mechanics: [Identities](../IAM/01-identities.md) (trust policy), [Cross-Account Roles](../IAM/05-cross-account-roles.md), [Federation](../IAM/06-federation.md).
+
 Exam-specific notes on **STS** — the service that vends **temporary, limited-privilege credentials**. Almost every "how do I get credentials without hard-coding access keys?" question resolves to STS.
 
 ## What STS issues
@@ -36,7 +38,7 @@ A role has **two policies**, and the exam loves testing which is which:
 - **Trust policy** (resource-based, on the role) — *who may assume it*. `Principal` must be an **account, role, user, federated principal or service** — not an arbitrary "permissions" statement.
 - **Permissions policy** (identity-based, attached to the role) — *what the session may do*.
 
-Cross-account flow: (1) the **target** role's trust policy allows the source account/role; (2) the **source** identity policy allows `sts:AssumeRole` on the role ARN. Both sides are required.
+Cross-account flow: (1) the **target** role's trust policy allows the source account/role; (2) the **source** identity policy allows `sts:AssumeRole` on the role ARN. Both sides are required ([Cross-Account Roles](../IAM/05-cross-account-roles.md) covers the IAM side, External ID and role vs resource policy).
 
 ```json
 {
@@ -68,6 +70,8 @@ Key knobs and traps:
 - **External ID**: the anti-**confused-deputy** control for third-party/SaaS access — the customer's unique ID is baked into the trust policy condition and passed by the vendor on `AssumeRole`.
 
 ## Federation: pick the right API
+
+How each federation flow works end to end (SAML, OIDC, Cognito, Identity Center) is in [Identity Federation](../IAM/06-federation.md); here is the STS call each one ends in.
 
 | Scenario | Answer |
 |---|---|
@@ -124,6 +128,8 @@ The **minimum** for every call is **15 minutes** (900 s).
 | "Role session expires after 1 hour even though max is 12 h" | **Role chaining** cap — assume the role again to refresh |
 | "Restrict an assumed role further per request" | **Session policies** (intersection, never expansion) |
 | "Which account am I in / which identity is this key?" | `aws sts get-caller-identity` |
+
+Related: [Access Keys](01-access-keys.md), [SigV4](03-sigv4.md), [Cross-Account Roles](../IAM/05-cross-account-roles.md), [Federation](../IAM/06-federation.md), [Identity Center](../IAM/07-identity-center.md).
 
 ## References
 

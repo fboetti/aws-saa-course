@@ -135,7 +135,7 @@ Firehose is similar to Data Streams (both ingest streaming data from producers),
 - **Real-time SQL or Flink analytics on streams** → **Managed Service for Apache Flink**.
 - **Video streams from cameras** → **Kinesis Video Streams**.
 - **Hot shard** → choose a better partition key, or split the shard.
-- **`ProvisionedThroughputExceededException`** → add shards (or use on-demand), spread the partition key more evenly, and use **exponential backoff** (see [API/exponential-backoff.md](../../week-1-foundations-identity/API/exponential-backoff.md)).
+- **`ProvisionedThroughputExceededException`** → add shards (or use on-demand), spread the partition key more evenly, and use **exponential backoff** (see [API/exponential-backoff](../../week-1-foundations-identity/API/04-exponential-backoff.md)).
 - **Many consumers needing full throughput each** → **enhanced fan-out**.
 - **Ordered, replayable, multi-consumer** → **KDS**. **Decoupling and work queues** → **SQS**.
 - **Firehose is near-real-time, not real-time**, because of its buffer.

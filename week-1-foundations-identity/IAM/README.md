@@ -27,7 +27,7 @@ Read in this order: each note builds on the previous ones. The steps are grouped
 | **E. Revision** | | |
 | 13 | [Exam Info and Tips](13-exam-tips.md) | Scenario → answer sheet, numbers to memorise, wrong-answer patterns |
 
-Related notes elsewhere: [AWS STS](../API/sts.md), [Access Keys](../API/access-keys.md), [SigV4](../API/sigv4.md), [Organizations](../Organizations/README.md).
+Related notes elsewhere: [AWS STS](../API/02-sts.md), [Access Keys](../API/01-access-keys.md), [SigV4](../API/03-sigv4.md), [Organizations](../Organizations/README.md).
 
 **Practice:** hands-on labs for every step are in [Exercises](exercises.md).
 

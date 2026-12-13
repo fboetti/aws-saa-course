@@ -1,5 +1,7 @@
 # AWS Request Signing & Signature Version 4 (SigV4)
 
+> **Step 3 of 5.** Needs [Access Keys](01-access-keys.md) and [STS](02-sts.md): the signature is computed from one of those credentials. Once a request is authenticated, IAM [authorizes](../IAM/04-policy-evaluation.md) it.
+
 Exam notes on how every AWS API request is **authenticated**: what is signed, what travels over the wire, and the numbers/traps that show up in SAA questions.
 
 > **SAA-C03 depth:** you will not compute a signature on the exam. What gets asked is the *consequences*: the secret key never travels, signatures are scoped and expire, and **S3 presigned URLs** (their limits, their bearer-token nature, CloudFront signed URLs as the alternative). The signing algorithm itself is more DVA-C02 material.
@@ -64,6 +66,8 @@ A SigV4 presigned URL carries `X-Amz-Algorithm`, `X-Amz-Credential`, `X-Amz-Date
 
 ## Temporary credentials
 
+Credentials from [STS](02-sts.md) sign exactly like access keys, with one extra value:
+
 - Send the **session token** with the request (`X-Amz-Security-Token` header or query parameter) — missing it produces `InvalidClientTokenId` / `SignatureDoesNotMatch` errors even with a correct key pair. Most services expect it to be part of what is signed; the SDKs handle the per-service detail.
 - Presigned URLs created with temporary credentials inherit the **session's** lifetime (AssumeRole default 1 h, EC2 instance profile ~6 h) — the "URL expired early" FAQ in a nutshell.
 
@@ -83,32 +87,6 @@ A SigV4 presigned URL carries `X-Amz-Algorithm`, `X-Amz-Credential`, `X-Amz-Date
 | `ExpiredToken` | Temporary credentials expired — re-assume the role and sign again |
 | `AccessDenied` with a presigned URL | Signer lacks the permission, or bucket policy explicitly denies |
 | `403` on an unsigned request to a private resource | No signature at all — sign it, or make the object public (not recommended) |
-
-## Exam traps
-
-- **The secret key never travels** — only the signature. "Send the secret key over HTTPS" is the wrong answer.
-- **Signature is scoped** to date/region/service — a valid signature cannot be replayed against another region or service.
-- **5-minute window** for header-signed requests; presigned URLs use `X-Amz-Expires` instead.
-- **Presigned URL ≠ CloudFront signed URL**: S3 presigned URLs use SigV4 (access key + secret); **CloudFront** signed URLs/cookies use **CloudFront key groups (RSA)**. For private CloudFront content, the answer is CloudFront signed URLs/cookies, not an S3 presigned URL.
-- **SigV4 vs SigV2**: SigV2 is deprecated — regions launched after 2014 never supported it, and S3 does not accept SigV2 for buckets created after June 24, 2020. SigV4 is what every current SDK and the CLI use.
-- **`--no-sign-request`** means *anonymous*, not "unsigned payload" — it only works on public resources.
-- Presigned URLs are **bearer tokens**: whoever has the link has the access until expiry — never put one in a public repo or log.
-- **S3 Multi-Region Access Points** automatically use **SigV4a** in SDK/CLI — you don't hand-select it.
-- Changing a **signed header** (e.g. adding `x-amz-acl` without re-signing) breaks the signature; proxied headers can too.
-
-## Exam mapping
-
-| Question phrasing | Answer |
-|---|---|
-| Custom app gets `SignatureDoesNotMatch` calling AWS | Use the **SDK/CLI**; check clock, region, session token and signed headers |
-| Give a user temporary download access to one private object | **S3 presigned URL (SigV4)** with a short expiry |
-| Presigned URL must die in ≤ 1 hour | `--expires-in 3600` (`X-Amz-Expires`) or `s3:signatureAge` bucket-policy condition |
-| Presigned URL stopped working before its expiry | Signed with **temporary credentials** that expired/rotated |
-| Request works in one region, fails in another | Signature **credential scope** (date/region/service) |
-| Streaming upload of unknown size to S3 | Chunked SigV4 (`STREAMING-AWS4-HMAC-SHA256-PAYLOAD`) |
-| Private content through CloudFront | **CloudFront signed URL/cookie** (key group), not an S3 presigned URL |
-| Multi-region S3 access point | **SigV4a** (automatic in SDK/CLI) |
-| Protect against replayed requests | Timestamp + 5-minute window; short presigned expiry |
 
 ## Quick commands
 
@@ -136,6 +114,34 @@ url = s3.generate_presigned_url(
     ExpiresIn=3600,
 )
 ```
+
+## Exam traps
+
+- **The secret key never travels** — only the signature. "Send the secret key over HTTPS" is the wrong answer.
+- **Signature is scoped** to date/region/service — a valid signature cannot be replayed against another region or service.
+- **5-minute window** for header-signed requests; presigned URLs use `X-Amz-Expires` instead.
+- **Presigned URL ≠ CloudFront signed URL**: S3 presigned URLs use SigV4 (access key + secret); **CloudFront** signed URLs/cookies use **CloudFront key groups (RSA)**. For private CloudFront content, the answer is CloudFront signed URLs/cookies, not an S3 presigned URL.
+- **SigV4 vs SigV2**: SigV2 is deprecated — regions launched after 2014 never supported it, and S3 does not accept SigV2 for buckets created after June 24, 2020. SigV4 is what every current SDK and the CLI use.
+- **`--no-sign-request`** means *anonymous*, not "unsigned payload" — it only works on public resources.
+- Presigned URLs are **bearer tokens**: whoever has the link has the access until expiry — never put one in a public repo or log.
+- **S3 Multi-Region Access Points** automatically use **SigV4a** in SDK/CLI — you don't hand-select it.
+- Changing a **signed header** (e.g. adding `x-amz-acl` without re-signing) breaks the signature; proxied headers can too.
+
+## Exam mapping
+
+| Question phrasing | Answer |
+|---|---|
+| Custom app gets `SignatureDoesNotMatch` calling AWS | Use the **SDK/CLI**; check clock, region, session token and signed headers |
+| Give a user temporary download access to one private object | **S3 presigned URL (SigV4)** with a short expiry |
+| Presigned URL must die in ≤ 1 hour | `--expires-in 3600` (`X-Amz-Expires`) or `s3:signatureAge` bucket-policy condition |
+| Presigned URL stopped working before its expiry | Signed with **temporary credentials** that expired/rotated |
+| Request works in one region, fails in another | Signature **credential scope** (date/region/service) |
+| Streaming upload of unknown size to S3 | Chunked SigV4 (`STREAMING-AWS4-HMAC-SHA256-PAYLOAD`) |
+| Private content through CloudFront | **CloudFront signed URL/cookie** (key group), not an S3 presigned URL |
+| Multi-region S3 access point | **SigV4a** (automatic in SDK/CLI) |
+| Protect against replayed requests | Timestamp + 5-minute window; short presigned expiry |
+
+Related: [Access Keys](01-access-keys.md), [AWS STS](02-sts.md), [S3](../../week-3-storage-databases/S3/README.md) (presigned URLs in practice).
 
 ## References
 

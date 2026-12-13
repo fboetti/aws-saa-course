@@ -95,4 +95,4 @@ For SaaS vendors, add `sts:ExternalId` to the trust policy to prevent the **conf
 - "Restrict to org members" → `aws:PrincipalOrgID` condition in the trust policy.
 - "Switch Role" is a console feature, `AssumeRole` is the API.
 
-Related: [Identities](01-identities.md), [AWS STS](../API/sts.md), [Policy Evaluation](04-policy-evaluation.md), [Federation](06-federation.md).
+Related: [Identities](01-identities.md), [AWS STS](../API/02-sts.md), [Policy Evaluation](04-policy-evaluation.md), [Federation](06-federation.md).

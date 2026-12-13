@@ -65,8 +65,8 @@ CLI: `aws iam update-account-password-policy --minimum-password-length 14 --requ
 | Credential | Rotation / limits | Full notes |
 |---|---|---|
 | Console password | Account password policy (above) | this page |
-| Access keys (`AKIA…`) | Max **2** per user; never expire; rotate: create 2nd → switch apps → deactivate old → delete | [Access Keys](../API/access-keys.md) |
-| Temporary STS credentials (`ASIA…`) | Auto-expire (15 min – 12 h), no rotation needed | [AWS STS](../API/sts.md) |
+| Access keys (`AKIA…`) | Max **2** per user; never expire; rotate: create 2nd → switch apps → deactivate old → delete | [Access Keys](../API/01-access-keys.md) |
+| Temporary STS credentials (`ASIA…`) | Auto-expire (15 min – 12 h), no rotation needed | [AWS STS](../API/02-sts.md) |
 | MFA | Resync / replace device | this page |
 | Root | MFA, **no access keys** | [Root User](09-root-user.md) |
 

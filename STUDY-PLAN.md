@@ -11,9 +11,9 @@ A service that spans weeks stays in the first week that introduces it. For examp
 |---|---|
 | Regions, AZs, shared responsibility | [concepts](week-1-foundations-identity/concepts/README.md), [regions](week-1-foundations-identity/concepts/regions/README.md), [availability-zones](week-1-foundations-identity/concepts/availability-zones/README.md) |
 | IAM: users, groups, roles, policies, MFA | [IAM](week-1-foundations-identity/IAM/README.md), [policies](week-1-foundations-identity/IAM/02-policies.md), [policy-evaluation](week-1-foundations-identity/IAM/04-policy-evaluation.md), [mfa](week-1-foundations-identity/IAM/10-mfa-passwords-credentials.md), [root-user](week-1-foundations-identity/IAM/09-root-user.md), [exam-tips](week-1-foundations-identity/IAM/13-exam-tips.md) |
-| STS, cross-account, federation, Identity Center | [API/sts](week-1-foundations-identity/API/sts.md), [cross-account-roles](week-1-foundations-identity/IAM/05-cross-account-roles.md), [federation](week-1-foundations-identity/IAM/06-federation.md), [identity-center](week-1-foundations-identity/IAM/07-identity-center.md) |
+| STS, cross-account, federation, Identity Center | [API/sts](week-1-foundations-identity/API/02-sts.md), [cross-account-roles](week-1-foundations-identity/IAM/05-cross-account-roles.md), [federation](week-1-foundations-identity/IAM/06-federation.md), [identity-center](week-1-foundations-identity/IAM/07-identity-center.md) |
 | Multi-account | 🆕 [Organizations](week-1-foundations-identity/Organizations/README.md), [SCPs](week-1-foundations-identity/IAM/03-permission-boundaries-scps.md) |
-| API basics | [access-keys](week-1-foundations-identity/API/access-keys.md), [sigv4](week-1-foundations-identity/API/sigv4.md), [exponential-backoff](week-1-foundations-identity/API/exponential-backoff.md) |
+| API basics | [API](week-1-foundations-identity/API/README.md), [access-keys](week-1-foundations-identity/API/01-access-keys.md), [sigv4](week-1-foundations-identity/API/03-sigv4.md), [exponential-backoff](week-1-foundations-identity/API/04-exponential-backoff.md), [exam-tips](week-1-foundations-identity/API/05-exam-tips.md), [exercises](week-1-foundations-identity/API/exercises.md) |
 | Labs | 1 secure account, 2 least-privilege policy, 3 cross-account STS, 4 Organizations + SCP |
 
 ## Week 2 — Network & data security (D1 · 1.2, 1.3)

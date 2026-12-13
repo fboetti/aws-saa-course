@@ -80,4 +80,4 @@ Web / mobile client ──► AppSync GraphQL endpoint ──► Resolvers ─�
 - **Amplify** uses AppSync + DynamoDB for its data/API layer.
 - Serverless and auto-scaling. Protect it with **WAF**. Speed it up with **AppSync caching**.
 
-Related: [Amplify](../Amplify/README.md), [CloudFront](../../week-6-advanced-networking-data/CloudFront/README.md), [IAM](../../week-1-foundations-identity/IAM/README.md), [API (SigV4)](../../week-1-foundations-identity/API/sigv4.md).
+Related: [Amplify](../Amplify/README.md), [CloudFront](../../week-6-advanced-networking-data/CloudFront/README.md), [IAM](../../week-1-foundations-identity/IAM/README.md), [API (SigV4)](../../week-1-foundations-identity/API/03-sigv4.md).

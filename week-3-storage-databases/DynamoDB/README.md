@@ -118,7 +118,7 @@ SDK high-level clients (for example boto3 `resource`) hide these descriptors and
 
 - **1 RCU** = one **strongly consistent** read/s of up to **4 KB** (or **2 eventually consistent** reads/s). **Transactional** reads cost **2x**.
 - **1 WCU** = one write/s of up to **1 KB**. **Transactional** writes cost **2x**.
-- Exceeding provisioned capacity gives **ProvisionedThroughputExceededException** (throttling). Fix with **exponential backoff**, a better key, or more capacity. See [exponential backoff](../../week-1-foundations-identity/API/exponential-backoff.md).
+- Exceeding provisioned capacity gives **ProvisionedThroughputExceededException** (throttling). Fix with **exponential backoff**, a better key, or more capacity. See [exponential backoff](../../week-1-foundations-identity/API/04-exponential-backoff.md).
 - You can switch between modes (limited to once per 24 h).
 
 ## Table classes

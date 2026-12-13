@@ -1,5 +1,7 @@
 # Exponential Backoff (API Retries)
 
+> **Step 4 of 5.** The request is signed and authorized, but the service can still push back. Error codes from [SigV4](03-sigv4.md) (`SignatureDoesNotMatch`, `ExpiredToken`) and IAM (`AccessDenied`) are **not** retryable: this note is about the ones that are.
+
 When an AWS API call fails with a **retryable** error, wait before retrying and **double the wait after each attempt** — e.g. 1 s, 2 s, 4 s, 8 s … — instead of hammering the service. This gives a throttled or overloaded backend time to recover and prevents your own retries from making the problem worse.
 
 ## The algorithm
@@ -60,6 +62,8 @@ Write your own retry loop only for raw HTTP calls or for retrying a whole busine
 | Retries create duplicate resources/orders | Make the operation **idempotent** (client token / idempotency key) |
 | Some messages keep failing after all retries | **Dead-letter queue** |
 | Sustained throttling on a DynamoDB table | Backoff **and** more capacity (on-demand / auto scaling), better partition key |
+
+Related: [SQS](../../week-4-compute-decoupling/SQS/README.md), [DynamoDB](../../week-3-storage-databases/DynamoDB/README.md), [Kinesis](../../week-6-advanced-networking-data/Kinesis/README.md).
 
 ## References
 
