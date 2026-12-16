@@ -1,89 +1,48 @@
 # Amazon Detective
 
-**Amazon Detective** helps you **analyze, investigate and quickly identify the root cause** of security findings or suspicious activity. It automatically collects **log data** from your AWS resources and uses **machine learning, statistical analysis and graph theory** to build a **linked set of data (behavior graph)** for fast investigation.
+> **Week 2 · step 13 of 18.** Needs [GuardDuty](../GuardDuty/README.md) (the findings you investigate) and [CloudTrail](../CloudTrail/README.md). Shared detection-service pattern: [week overview](../README.md#how-the-detection-services-work-together). Next: [Security Hub](../SecurityHub/README.md).
 
-> Exam shortcut: "**investigate**" / "**root cause analysis of a security finding**" / "**who did what, and how did it spread**" -> **Detective**. "**Detect** threats" -> **GuardDuty**. "Aggregate findings" -> **Security Hub**.
+**Amazon Detective** helps you **investigate and find the root cause** of security findings. It ingests logs automatically and uses **machine learning, statistics and graph theory** to build a **behaviour graph** you can explore instead of querying raw logs.
+
+> Exam shortcut: "**investigate**", "**root cause of a security finding**", "**who did what, and how did it spread**" → **Detective**. "**Detect**" → GuardDuty.
 
 ## How it works
 
-1. Enable Detective (needs **GuardDuty enabled for at least 48 hours** in the account for a new account).
-2. Detective **automatically ingests** data from several sources and builds a **behavior graph** (up to **1 year** of history retained).
-3. You investigate a finding or entity and see **visualizations, timelines and baselines** instead of querying raw logs.
-4. No agents to install and no log pipelines to build.
-
-## Data sources
+1. Enable it (**GuardDuty must have been enabled for at least 48 hours**).
+2. It ingests data on its own (no log pipelines to build) and keeps up to **1 year** of history in the behaviour graph.
+3. You open a finding or an entity and get **visualizations, timelines and baselines**.
 
 | Source | Content |
 |---|---|
-| **AWS CloudTrail** logs | API calls and user activity |
-| **Amazon VPC Flow Logs** | Network traffic |
-| **Amazon GuardDuty** findings | Detected threats |
-| **Amazon EKS audit logs** | Kubernetes activity |
-| **AWS Security Hub** findings | Aggregated security findings |
+| CloudTrail logs | API calls and user activity |
+| VPC Flow Logs | Network traffic |
+| GuardDuty findings | Detected threats |
+| EKS audit logs | Kubernetes activity |
+| Security Hub findings | Aggregated findings |
 
-> Detective **reads these on its own**: you do **not** need to enable or configure the logs yourself for Detective (unlike Athena or CloudWatch Logs Insights investigations).
+## Features
 
-## Key features
+- **Behaviour graph**: entities (IPs, instances, IAM users and roles, accounts, EKS clusters) and their relationships over time.
+- **Finding groups**: related findings clustered by ML into **one attack story**.
+- **Entity profiles** with baselines, geolocation, new or unusual behaviour; **pivot** from a finding to the role, the IP, the affected resources.
+- One click from a **GuardDuty** or **Security Hub** finding into Detective.
+- **Read-only**: it changes nothing. Pricing per GB ingested; 30-day trial.
 
-- **Behavior graph**: entities (IP addresses, EC2 instances, IAM users and roles, accounts, EKS clusters) and the **relationships** between them over time.
-- **Finding groups**: related findings clustered together (using ML) to show a **single attack** across resources.
-- **Entity profiles**: activity, baselines, geolocation, new or unusual behavior.
-- **Investigations**: scope and **pivot** between related entities (for example from a finding to the role, to the IP, to affected resources).
-- **Visualizations and timelines**: charts of API volume, failed calls, network flows compared with **normal baseline**.
-- **Integrates with GuardDuty and Security Hub**: pivot **from a finding directly into Detective**.
-- **Detective Investigation** (automated): analyze IAM entities for indicators of compromise and **MITRE ATT&CK** mapping.
-
-## Multi-account
-
-- Uses **AWS Organizations**: a **delegated administrator** account enables Detective for **member accounts** and **centralizes** the behavior graph.
-- The behavior graph is **Regional**: enable Detective in **each Region**.
-
-## Pricing
-
-- **30-day free trial**.
-- Pay by **volume of data ingested** (GB) from the sources, per Region and account.
-
-## Security
-
-- Data is **encrypted** in transit and at rest.
-- **IAM** controls who can use Detective. **CloudTrail** logs Detective API calls.
-- Detective is **read-only analysis**: it does **not** change or remediate resources.
-
-## CLI commands
+## Commands
 
 ```bash
-# Create a behavior graph (enables Detective in the Region)
-aws detective create-graph
-
-# List graphs
+GRAPH_ARN=$(aws detective create-graph --query GraphArn --output text)
 aws detective list-graphs
-
-# Add / list member accounts
-aws detective create-members --graph-arn <arn> --accounts AccountId=<id>,EmailAddress=<email>
-aws detective list-members --graph-arn <arn>
-
-# Delete the graph (disable Detective)
-aws detective delete-graph --graph-arn <arn>
+aws detective delete-graph --graph-arn $GRAPH_ARN     # disable
 ```
 
-## Security services comparison
+## Exam tips
 
-| Service | Role |
+| Requirement | Answer |
 |---|---|
-| **GuardDuty** | **Detects** threats (continuous monitoring, findings) |
-| **Detective** | **Investigates** findings, finds the **root cause** |
-| **Security Hub** | **Aggregates** findings and compliance checks |
-| **Inspector** | **Vulnerability** scanning (EC2, ECR, Lambda) |
-| **Macie** | Finds **sensitive data (PII)** in **S3** |
-| **Config** | Resource **configuration** history and compliance |
-| **CloudTrail** | **API activity** logs (raw data) |
-| **Audit Manager** | **Compliance evidence** for audits |
+| Find the root cause of a GuardDuty finding quickly | **Detective** |
+| Visualize how a compromised role was used across resources | **Detective** behaviour graph |
+| Investigate without building a log pipeline | **Detective** (vs Athena on CloudTrail) |
+| Detective shows nothing for a brand-new account | Needs GuardDuty running **48 h** |
 
-## Quick reference (exam)
-
-- Detective = **investigation and root cause analysis** of security issues, built on a **behavior graph**.
-- Sources: **CloudTrail, VPC Flow Logs, GuardDuty, EKS audit logs** (and Security Hub).
-- Uses **ML, statistical analysis, graph theory**. **No agents**, no manual log setup.
-- **Detects nothing by itself**: pair with **GuardDuty** (detection) and **Security Hub**.
-- Multi-account via **Organizations** (delegated admin). **Regional**.
-- Analysis only, **no remediation** (use EventBridge/Lambda/Systems Manager to remediate).
+**Practice:** [week 2 exercises, Lab 9](../exercises.md#lab-9--security-hub-as-the-single-pane-and-detective-security-hub-detective).

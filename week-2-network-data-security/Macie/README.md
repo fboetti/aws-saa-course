@@ -1,130 +1,57 @@
 # Amazon Macie
 
-**Amazon Macie** is a **fully managed data security and data privacy service** that uses **machine learning and pattern matching** to **discover, classify and protect sensitive data in Amazon S3**.
+> **Week 2 · step 12 of 18.** Needs [KMS](../KMS/README.md) (Macie must be able to decrypt what it scans) and the [S3 bucket policy basics](../../week-1-foundations-identity/IAM/02-policies.md). Shared detection-service pattern: [week overview](../README.md#how-the-detection-services-work-together). Next: [Detective](../Detective/README.md).
 
-> Exam shortcut: "**sensitive data in S3**" / "**PII discovery**" / "**credit card numbers in buckets**" / "**S3 data classification**" -> **Macie**. "Detect threats / malicious activity" -> **GuardDuty**. "Vulnerability scanning" -> **Inspector**.
+**Amazon Macie** **discovers, classifies and protects sensitive data in Amazon S3** using **machine learning and pattern matching**, and evaluates the **security posture of your buckets**.
+
+> Exam shortcut: "**sensitive data / PII in S3**", "**credit card numbers in buckets**", "**S3 data classification**" → **Macie**. **S3 only.**
 
 ## What it does
 
-- **Inventories S3 buckets** and evaluates their **security posture**: **public access**, **no encryption**, **shared with other accounts / outside the Organization**.
-- **Scans objects** in S3 to find **sensitive data**.
-- Generates **findings** and sends them to other services for **alerting and remediation**.
+1. **Bucket inventory and posture**: public access, encryption, sharing with other accounts or outside the Organization, evaluated continually.
+2. **Sensitive data discovery**: scans objects for PII, financial data, credentials.
+3. **Findings** for alerting and remediation. Macie **only reads**: it changes nothing and stores no copy of the data, just locations and metadata.
 
-> Macie works on **S3 only**. It does not scan EBS, RDS, DynamoDB or on-premises data.
-
-## Sensitive data detection
+## Detecting sensitive data
 
 | Type | Examples |
 |---|---|
-| **Managed data identifiers** | Built-in detectors: **PII** (names, addresses, SSN, passport), **financial** (credit card numbers, bank accounts), **credentials** (AWS secret keys, private keys), **health data** |
-| **Custom data identifiers** | Your own **regex** + optional **keywords** and **proximity** rules (e.g. internal employee ID) |
-| **Allow lists** | **Text or regex** to **ignore** known, accepted matches |
+| **Managed data identifiers** | PII (names, addresses, passport, national IDs), financial (credit cards, bank accounts), **credentials** (AWS secret keys, private keys), health data |
+| **Custom data identifiers** | Your **regex** + optional **keywords** and proximity (e.g. `EMP-[0-9]{6}`) |
+| **Allow lists** | Text or regex to ignore accepted matches |
 
-## How it works
-
-1. **Enable** Macie in the Region (or via **Organizations**).
-2. Macie creates a **bucket inventory** and **continually evaluates** bucket policies, ACLs and encryption (**automated discovery**, sampling).
-3. Run **sensitive data discovery jobs**:
-   - **One-time** or **scheduled** (daily, weekly, monthly).
-   - Choose **buckets** (or criteria-based selection) and the identifiers to use.
-4. Macie produces **findings**, stored for **90 days**. Optionally export results to S3 (**KMS encrypted**).
-
-### Supported objects
-
-- Text, CSV/TSV, JSON, **Parquet / Avro**, Word/Excel/PDF, **compressed archives** (zip, gzip, tar).
-- Objects encrypted with **SSE-S3, SSE-KMS (customer managed key Macie can use)**. **SSE-C** objects **cannot** be analyzed.
+- **Discovery jobs**: one-time or scheduled (daily, weekly, monthly) on chosen buckets; **automated discovery** samples all buckets continuously.
+- Formats: text, CSV/TSV, JSON, Parquet/Avro, Office/PDF, zip/gzip/tar.
+- Encrypted objects: **SSE-S3** fine; **SSE-KMS** only if Macie's role may use the key; **SSE-C can't be analyzed**.
 
 ## Findings
 
 | Type | Meaning |
 |---|---|
-| **Policy findings** | **Bucket-level** issues: block public access **disabled**, encryption **disabled**, bucket **made public** or **shared externally**, bucket policy changed |
-| **Sensitive data findings** | **Sensitive data found** in an S3 object (type, count, location) |
+| **Policy findings** | Bucket-level: block public access disabled, encryption disabled, bucket public or shared externally |
+| **Sensitive data findings** | Sensitive data found in an object (type, count, location) |
 
-- **Severity**: Low, Medium, High (sensitive data findings based on type and amount).
-- Findings include the **bucket, object key**, and **occurrences** of the sensitive data.
-- **Suppression rules** hide findings you accept.
+Kept for **90 days**; results can be exported to S3 (KMS-encrypted). Pricing: per bucket monitored + per GB inspected; 30-day trial.
 
-## Integrations
-
-| Service | Use |
-|---|---|
-| **Amazon EventBridge** | Event for **each finding** -> **Lambda, SNS, SQS, Step Functions** for **automated remediation** (e.g. make bucket private, quarantine object) |
-| **AWS Security Hub** | Findings sent automatically for a **central** view |
-| **Amazon S3** | Source of scanned data and **destination** for exported results |
-| **AWS KMS** | Encrypt exported results, read **SSE-KMS** objects |
-| **AWS Organizations** | **Delegated administrator** manages all member accounts |
-| **AWS CloudTrail** | Logs Macie API calls |
-
-## Multi-account and Regions
-
-- **Delegated administrator** account enables Macie for **all Organization members** and sees **aggregated findings**.
-- Macie is **Regional**: **enable per Region** (it only scans buckets in that Region).
-
-## Pricing
-
-- **Bucket inventory and posture monitoring**: per **S3 bucket** monitored per month.
-- **Sensitive data discovery**: per **GB of data inspected**.
-- **Automated discovery**: per **GB** (sampled) per month.
-- **30-day free trial**.
-
-## Security
-
-- **IAM** access control and **service-linked role** (`AWSServiceRoleForAmazonMacie`).
-- Macie **does not modify** your data: it **only reads** and reports. It **stores no copy** of the sensitive data, only **locations and metadata**.
-- Remediation is **your job** (EventBridge + Lambda).
-
-## CLI commands
+## Commands
 
 ```bash
-# Enable Macie
 aws macie2 enable-macie
-
-# Check status
-aws macie2 get-macie-session
-
-# Bucket inventory and posture
-aws macie2 describe-buckets
-
-# Create a one-time sensitive data discovery job
-aws macie2 create-classification-job \
-  --job-type ONE_TIME \
-  --name pii-scan \
-  --s3-job-definition '{"bucketDefinitions":[{"accountId":"<account-id>","buckets":["my-bucket"]}]}'
-
-# Create a custom data identifier
-aws macie2 create-custom-data-identifier \
-  --name employee-id --regex 'EMP-[0-9]{6}'
-
-# List and read findings
+aws macie2 describe-buckets --query 'buckets[].[bucketName,publicAccess.effectivePermission,serverSideEncryption.type]'
+aws macie2 create-classification-job --job-type ONE_TIME --name lab-pii-scan \
+  --s3-job-definition '{"bucketDefinitions":[{"accountId":"'$ACCOUNT_ID'","buckets":["'$BUCKET'"]}]}'
+aws macie2 create-custom-data-identifier --name employee-id --regex 'EMP-[0-9]{6}'
 aws macie2 list-findings
-aws macie2 get-findings --finding-ids <finding-id>
-
-# Delegate administration (from Organizations management account)
-aws macie2 enable-organization-admin-account --admin-account-id <account-id>
-
-# Disable Macie
-aws macie2 disable-macie
 ```
 
-## Macie vs related services
+## Exam tips
 
-| Service | Purpose |
+| Requirement | Answer |
 |---|---|
-| **Macie** | **Sensitive data (PII)** discovery and **S3 posture** |
-| **GuardDuty** | **Threat detection** (malicious activity, anomalies) from logs |
-| **Inspector** | **Vulnerability scanning** of EC2, ECR, Lambda |
-| **Detective** | **Investigates** and finds the **root cause** of findings |
-| **Security Hub** | **Aggregates** findings from Macie, GuardDuty, Inspector, etc. |
-| **Config** | Resource **configuration** compliance |
-| **Audit Manager** | Collects **audit evidence** for compliance |
+| Find PII / credit card numbers in S3 | **Macie** |
+| Alert when a bucket becomes public | Macie **policy finding** (or Config / Access Analyzer) |
+| Detect an internal ID format | **Custom data identifier** |
+| Quarantine objects with PII automatically | Finding → **EventBridge → Lambda** |
+| PII in RDS / EBS | **Not Macie** (S3 only) |
 
-## Quick reference (exam)
-
-- Macie = **sensitive data discovery** (**PII, financial, credentials**) in **S3** using **ML + pattern matching**.
-- Two finding types: **policy findings** (bucket posture) and **sensitive data findings** (object content).
-- **Custom data identifiers** = **regex + keywords**.
-- Findings go to **EventBridge** and **Security Hub** (automate **remediation**).
-- **Regional**, multi-account via **Organizations** delegated admin.
-- Macie **detects**, it does **not fix**. **S3 only**.
-- "PII in S3" -> **Macie**. "Threats" -> **GuardDuty**. "CVEs" -> **Inspector**.
+**Practice:** [week 2 exercises, Lab 8](../exercises.md#lab-8--inspector-and-macie-find-what-is-wrong-before-an-attacker-does-inspector-macie).

@@ -1,113 +1,69 @@
-# Directory Service
+# AWS Directory Service
 
-## What is a directory service (general)
+> **Week 2 · step 18 of 18.** Needs [Identity Federation](../../week-1-foundations-identity/IAM/06-federation.md) (Example 5 lists the three types) and hybrid connectivity ([VPN](../VPC/15-vpn.md) / [Direct Connect](../VPC/16-direct-connect.md)), which AD Connector and trusts depend on.
 
-A **directory service** is a central database of **identities and resources** (users, groups, computers, printers, policies) plus the services to **authenticate** and **authorize** them. Apps and machines ask the directory "who is this user and what may they do?" instead of each keeping its own user list.
+## What a directory service is
 
-- Organizes objects in a **hierarchical tree** (domains, organizational units, objects).
-- Gives **single sign-on (SSO)** and **centralized policy** management (for example **Group Policy**).
-- Common protocols: **LDAP** (query/modify directory), **Kerberos** and **NTLM** (authentication), **DNS** (locate domain controllers).
-- Best-known implementation: **Microsoft Active Directory (AD)**, run on **Domain Controllers (DCs)** inside a **domain**. Domains can be linked by **trust relationships** (one-way or two-way).
+A **directory** is a central database of **identities and resources** (users, groups, computers, policies) plus the services that **authenticate** and **authorize** them, so apps don't keep their own user lists.
+
+- Hierarchical tree (domains, OUs, objects); **SSO** and central policy (**Group Policy**).
+- Protocols: **LDAP** (query/modify), **Kerberos** and **NTLM** (authentication), **DNS** (find domain controllers).
+- Best-known: **Microsoft Active Directory (AD)**, run on **domain controllers (DCs)**; domains are linked by **trusts** (one- or two-way).
 
 ## AWS Directory Service
 
-**AWS Directory Service** provides **managed directories** in AWS so that **Windows workloads, AWS services and apps** can use AD-style authentication, without you running domain controllers on EC2.
+**Managed directories** so Windows workloads, AWS services and apps can use AD-style authentication without you running DCs on EC2.
 
-> Exam shortcut: "**Active Directory** in AWS" / "**domain-join EC2 Windows**" / "**SSO with on-prem AD**" / "**LDAP**" -> **Directory Service**. Choose the **type** by the scenario (see below).
+> Exam shortcut: "**Active Directory** in AWS", "**domain-join EC2**", "**SSO with on-prem AD**", "**LDAP**" → **Directory Service**; pick the **type** from the scenario.
 
-- Deployed in a **VPC**, across **two AZs** (high availability), AWS manages **patching, monitoring, snapshots and replacement** of failed DCs.
-- Supports **domain-joining** EC2 (Windows and Linux), **Seamless Domain Join**, **Group Policy**, **Kerberos / NTLM / LDAP**.
-- Can be **registered** as an identity source for **IAM Identity Center**, **WorkSpaces, WorkDocs, QuickSight, Amazon RDS for SQL Server / Oracle / MySQL / PostgreSQL, FSx for Windows**, **EC2**, **Amazon Connect** and the **AWS Management Console**.
+- Deployed in a **VPC across two AZs**; AWS handles patching, monitoring, snapshots and DC replacement.
+- Domain-join EC2 (Windows and Linux, **seamless domain join**), Group Policy, Kerberos/NTLM/LDAP.
+- Identity source for **IAM Identity Center**, **WorkSpaces**, **QuickSight**, **RDS for SQL Server** (and Oracle/MySQL/PostgreSQL Kerberos auth), **FSx for Windows**, **Client VPN**, **Amazon Connect** and console access.
 
-## The three directory types
+## The three types
 
 | | **AWS Managed Microsoft AD** | **AD Connector** | **Simple AD** |
 |---|---|---|---|
-| What it is | **Real Microsoft AD** (Windows Server) managed by AWS | **Proxy** that redirects requests to your **on-prem AD** | **Standalone**, Samba-based, **AD-compatible** directory |
-| Where users live | In **AWS** (can also **trust** on-prem AD) | **On-premises** only (nothing stored in AWS) | In AWS |
-| Needs on-prem AD | Optional | **Yes** (required) | No |
-| **Trust relationships** | **Yes** (one-way and two-way, forest trust) | N/A (it is a proxy) | **No** |
-| **MFA** | **Yes** (RADIUS) | **Yes** (RADIUS) | No |
-| Size | Standard (~**30,000** objects) / Enterprise (~**500,000**) | Small (up to 500 users) / Large (up to 5,000) | Small (**500** users) / Large (**5,000**) |
-| Feature level | **Full AD** (Group Policy, schema extensions, LDAPS, **multi-Region replication**) | Pass-through only | **Basic** AD features, **no** AD trust, no MFA |
-| Typical use | Windows apps in AWS, SQL Server, **hybrid with trust** | **Use existing on-prem AD**, no data in the cloud | **Small / basic** need, low cost, Linux + a few Windows |
+| What it is | **Real Microsoft AD** managed by AWS | **Proxy** to your **on-prem AD** | Samba-based, **AD-compatible** |
+| Where users live | In AWS (can **trust** on-prem AD) | **On-premises only**, nothing stored in AWS | In AWS |
+| Needs on-prem AD | Optional | **Yes** (+ VPN/DX) | No |
+| **Trusts** | **Yes** (one-way, two-way, forest) | n/a | **No** |
+| **MFA** | **Yes** (RADIUS) | **Yes** (on-prem RADIUS) | No |
+| Size | Standard ~30,000 objects / Enterprise ~500,000 | Small / Large | Small 500 users / Large 5,000 |
+| Extras | Group Policy, schema extensions, LDAPS, **multi-Region replication** (Enterprise) | Pass-through only | Basic features only |
+| Typical use | AD-aware apps in AWS (SQL Server, SharePoint, .NET, FSx), **hybrid with trust** | **Use existing corporate AD**, keep data on-prem | Small, cheap, Linux + a few Windows |
 
-### AWS Managed Microsoft AD
-
-- Runs real **Windows Server AD** domain controllers (**Standard** or **Enterprise** edition), **two DCs** across **2 AZs** by default, add more for scale.
-- **Create a trust** with your **on-prem AD** (one-way or two-way) so users authenticate from either side. Needs **VPN or Direct Connect** connectivity.
-- Supports **MFA** (RADIUS), **LDAPS**, **schema extensions**, **Group Policy**, **automatic backups**, and **multi-Region replication** (Enterprise) so DCs sit close to workloads.
-- AWS **manages the infrastructure**, you **manage the directory content** (users, groups, GPO). You do **not** get **Domain Admin** or **Enterprise Admin** rights (delegated **admin** account instead).
-- Best for **migrating or running AD-aware workloads** in AWS (**SharePoint, SQL Server**, .NET apps, **FSx for Windows**).
-
-### AD Connector
-
-- **Directory gateway** (proxy): forwards **sign-in and lookup** requests to the **on-prem AD**, **no caching** of data in AWS.
-- Requires **VPN or Direct Connect** to the on-prem network.
-- Lets AWS services (**WorkSpaces, IAM Identity Center, console access, EC2 domain join**) use **existing corporate credentials**.
-- Supports **MFA** through your on-prem RADIUS. **Does not** extend or replace AD, **no** AD-aware workloads that need their own directory in AWS.
-- If the link to on-prem goes down, authentication through AD Connector **fails**.
-
-### Simple AD
-
-- **Samba 4** based, **AD-compatible**, **managed** and **low-cost** (no trust, no MFA, no schema extensions, no PowerShell AD module, no AD replication).
-- Supports basic features: **user accounts**, **groups**, **domain-join EC2**, **Kerberos SSO**, Group Policy basics, **automatic daily snapshots**.
-- Good for **small teams, Linux workloads, apps needing LDAP**, no need to connect to on-prem AD.
-- **Cannot join** an on-prem AD (no trust). **Cannot migrate** Simple AD to Managed AD.
-
-> AWS recommends **AWS Managed Microsoft AD** for most new deployments. Simple AD has limited features and is in **maintenance-style** status for new workloads.
-
-## Other directory-related offerings
-
-| Option | Description |
-|---|---|
-| **Cognito User Pools** | **Application** (customer) users with OAuth/OIDC, **not** AD. See [Cognito](../Cognito/README.md) |
-| **IAM Identity Center** | **Workforce SSO** to AWS accounts and apps, can use **Managed AD / AD Connector / external IdP** as source |
-| **Amazon Cloud Directory** | **Hierarchical, cloud-native** directory for **non-AD data** (org charts, device registries). **Discontinued** for new use |
-| **Self-managed AD on EC2** | Run your own DCs on EC2. **Full control**, but you **patch, back up and scale** them |
+- **Managed AD**: two DCs by default; you manage users/groups/GPOs with a delegated admin account but **no Domain Admin / Enterprise Admin**. AWS recommends it for most new deployments.
+- **AD Connector**: no caching; if the link to on-prem goes down, **authentication fails**.
+- **Simple AD**: no trust, no MFA, no schema extensions; can't be migrated to Managed AD.
 
 ## Hybrid patterns
 
-- **Trust relationship** (Managed AD <-> on-prem AD): AWS keeps its **own directory** and users from both sides can sign in. Best **performance and resilience** (no dependence on on-prem for every login).
-- **AD Connector**: **no data in AWS**, simple proxy, depends on **on-prem availability**.
-- **Self-managed AD** replicated to EC2 domain controllers: you operate it.
+| Pattern | Trade-off |
+|---|---|
+| **Managed AD + trust** with on-prem AD | Own directory in AWS; logins keep working if the link fails; best performance |
+| **AD Connector** | Nothing stored in AWS, simplest; depends on on-prem availability |
+| **Self-managed AD on EC2** | Full control, you patch, back up and scale |
 
-## Monitoring and security
-
-- **CloudWatch** metrics and **SNS** notifications for directory health, **CloudTrail** for API calls.
-- **LDAPS**, **MFA (RADIUS)**, **security groups** controlling DC traffic, **snapshots** (manual and automatic) for **Managed AD** restore.
-- Directory is **Regional** (Managed AD supports **multi-Region replication**).
-
-## CLI commands
+## Commands
 
 ```bash
-# Create an AWS Managed Microsoft AD
-aws ds create-microsoft-ad --name corp.example.com --short-name CORP \
-  --password '<admin-pw>' --edition Standard \
-  --vpc-settings VpcId=<vpc-id>,SubnetIds=<subnet-a>,<subnet-b>
-
-# Create an AD Connector
-aws ds connect-directory --name corp.example.com --password '<svc-pw>' --size Small \
-  --connect-settings VpcId=<vpc-id>,SubnetIds=<subnet-a>,<subnet-b>,CustomerDnsIps=<dns-ip>,CustomerUserName=<svc-user>
-
-# List / inspect directories
+aws ds create-microsoft-ad --name corp.example.com --short-name CORP --password '<admin-pw>' --edition Standard \
+  --vpc-settings VpcId=$VPC_ID,SubnetIds=$SUBNET_A,$SUBNET_B
 aws ds describe-directories
-
-# Create a trust with on-prem AD
 aws ds create-trust --directory-id <dir-id> --remote-domain-name onprem.example.com \
   --trust-password '<pw>' --trust-direction Two-Way --trust-type Forest
-
-# Delete a directory
-aws ds delete-directory --directory-id <dir-id>
 ```
 
-## Quick reference (exam)
+## Exam tips
 
-- **Directory Service** = managed **Active Directory** in AWS. Three types: **Managed Microsoft AD**, **AD Connector**, **Simple AD**.
-- Need **full AD**, **trust with on-prem**, **MFA**, **SQL Server / SharePoint** -> **Managed Microsoft AD**.
-- Want to keep users **only on-prem** and just **proxy** to AWS -> **AD Connector** (needs **VPN / Direct Connect**).
-- **Small / cheap / basic**, **no on-prem AD**, **Linux** -> **Simple AD**.
-- **Trust relationships** and **multi-Region replication** -> **Managed Microsoft AD** only.
-- **Domain-join EC2**, **WorkSpaces, FSx for Windows, RDS SQL Server** authenticate against Directory Service.
-- **Workforce SSO** -> **IAM Identity Center** (can use AD as source). **App end users** -> **Cognito**.
-- Directories run in a **VPC across 2 AZs**. AWS does **patching and DC replacement**.
+| Requirement | Answer |
+|---|---|
+| Full AD in AWS, trust with on-prem, MFA, SQL Server / SharePoint | **Managed Microsoft AD** |
+| Keep users only on-prem; AWS services use corporate logins | **AD Connector** (needs VPN/DX) |
+| Small, cheap, no on-prem AD, Linux | **Simple AD** |
+| AD close to workloads in several Regions | **Managed AD multi-Region replication** |
+| Employees SSO to many AWS accounts | **IAM Identity Center** (AD as identity source) |
+| App customers | **Cognito** |
+
+**Practice:** [week 2 exercises, Lab 12](../exercises.md#lab-12--identity-design-drills-cognito-directory-service).

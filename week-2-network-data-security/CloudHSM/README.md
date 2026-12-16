@@ -1,44 +1,50 @@
 # AWS CloudHSM
 
-**AWS CloudHSM** is a **managed, dedicated, single-tenant Hardware Security Module (HSM)** in the AWS Cloud. You generate and use your **own encryption keys** on **FIPS 140-2 Level 3** validated hardware. AWS manages the **hardware** (provisioning, patching the device, backups), but **you manage the keys**.
+> **Week 2 · step 6 of 18.** Needs [KMS](../KMS/README.md): CloudHSM is best understood as "KMS without the shared, AWS-managed part". Next: [ACM](../ACM/README.md).
 
-> Exam shortcut: "**dedicated hardware**", "**single-tenant**", "**FIPS 140-2 Level 3**", "**you must manage the keys, AWS has no access**", "**SSL/TLS offload**", "**custom key store for KMS**" -> **CloudHSM**. "**Managed keys, integrated with AWS services, IAM-controlled**" -> **KMS**.
+**AWS CloudHSM** gives you **dedicated, single-tenant Hardware Security Modules** (**FIPS 140-2 Level 3**) inside **your VPC**. AWS manages the **hardware** (provisioning, device patching, backups); **you manage the keys and the HSM users**, and AWS cannot see or recover them.
+
+> Exam shortcut: "**dedicated hardware**", "**single-tenant**", "**you manage the keys, AWS has no access**", "**SSL/TLS offload**", "**Oracle TDE**", "**custom key store for KMS**" → **CloudHSM**. "Managed keys integrated with AWS services, IAM-controlled" → **KMS**.
 
 ## CloudHSM vs KMS
 
+This is the canonical comparison of the two.
+
 | | **CloudHSM** | **KMS** |
 |---|---|---|
-| **Tenancy** | **Single-tenant**, dedicated HSM | **Multi-tenant** |
-| **Compliance** | **FIPS 140-2 Level 3** | **FIPS 140-2 Level 3** (default, **HSMs validated**) |
-| **Key control** | **You** create and manage keys, **AWS cannot see or recover them** | **AWS manages** the key infrastructure, you manage **policies** |
-| **Access control** | **HSM users** (crypto officer, crypto user) created **inside the HSM**, **not IAM** | **IAM** + **key policies** |
-| **Integration** | **PKCS#11**, **JCE**, **CNG/KSP** (OpenSSL Dynamic Engine) | **Native** AWS service integration, **CloudTrail** logging |
-| **Algorithms** | **Symmetric and asymmetric**, hashing, **custom** | Symmetric, asymmetric, HMAC |
-| **Cost** | **Hourly per HSM** (higher) | **Per key + per request** |
+| Tenancy | **Single-tenant**, dedicated HSMs | **Multi-tenant** |
+| Validation | FIPS 140-2 **Level 3** | FIPS-validated HSMs (Level 3) |
+| Key control | **You** create and manage keys; **AWS can't see or recover them** | AWS runs the key infrastructure; you manage **policies** |
+| Access control | **HSM users** (crypto officer, crypto user) inside the HSM, **not IAM**. IAM only controls cluster API actions | **IAM + key policies** |
+| Interfaces | **PKCS#11, JCE, CNG/KSP**, OpenSSL engine | AWS API, native service integration |
+| Algorithms | Symmetric, asymmetric, hashing, more custom options | Symmetric, asymmetric, HMAC |
+| AWS service integration (S3, EBS…) | **None directly**: use a **KMS custom key store** | **Native** |
+| Logging | CloudTrail for cluster API calls; **key use** to CloudWatch Logs | **CloudTrail** for every key use |
+| Cost | **Per HSM per hour** (high) | Per key + per request |
 
 ## Key points
 
-- **Cluster** of HSMs: add HSMs in **multiple AZs** for **high availability** and **load balancing**. Keys are **replicated automatically** across HSMs in the cluster.
-- **AWS has no access** to your keys. If you **lose your credentials**, **AWS cannot recover them**.
-- **User management** is **in the HSM** (crypto officer, crypto user, appliance user), **not IAM**. **IAM** only controls **API actions** on the **cluster** (create cluster, add HSM).
-- **No native integration** with AWS services for encryption (such as **EBS, S3**): use **KMS** with a **custom key store** backed by CloudHSM.
-- **Backups** are **automatic**, encrypted and stored in **S3** (AWS-managed), and can be **copied across Regions**.
-- Runs inside **your VPC** (ENI per HSM), so **no public access** by default.
-- **Multi-AZ** high availability: **at least 2 HSMs in different AZs** recommended for production.
+- A **cluster** of HSMs across **multiple AZs** (at least **2** for production): keys replicate automatically, requests load-balance.
+- Lose your HSM credentials and **AWS cannot recover** them.
+- **Backups** are automatic, encrypted, stored in AWS-managed S3, and can be **copied to other Regions**. Keys in several Regions = **one cluster per Region**, restored from a cross-Region backup.
+- Each HSM has an **ENI** in your subnets: no public access.
 
-## Common use cases
+## Use cases
 
-- **SSL/TLS offload** for web servers (**NGINX, Apache**): store the **private key** in the HSM.
-- **Oracle TDE** (Transparent Data Encryption) and **SQL Server TDE** master key storage.
-- **Public Key Infrastructure (PKI)**: private keys for a **certificate authority**.
-- **Digital signing** (documents, code signing).
-- **KMS custom key store**: KMS keys whose **key material is generated and stored in your CloudHSM cluster**.
-- **Regulatory or contractual requirements** for **dedicated, customer-controlled key storage**.
+- **SSL/TLS offload** for NGINX/Apache: the private key stays in the HSM.
+- **Oracle TDE** and **SQL Server TDE** master keys.
+- **PKI**: private keys of a certificate authority; document and code signing.
+- **KMS custom key store**: KMS keys whose material lives in your cluster, giving AWS service integration **and** dedicated hardware.
+- Regulatory or contractual demands for **customer-controlled, dedicated** key storage.
 
 ## Exam tips
 
-- **Keys needed in multiple Regions with CloudHSM** -> **one cluster per Region**, using **cross-Region backup** to restore the same keys.
-- **Need AWS service integration + control over key material** -> **KMS custom key store** backed by **CloudHSM**.
-- **Key control with no AWS access** -> **CloudHSM**. **Simple managed encryption** -> **KMS**.
-- **High availability** -> **cluster in at least 2 AZs**.
-- **Auditing**: **CloudTrail** logs **cluster-level API calls**, while **key use** inside the HSM is logged to **CloudWatch Logs**.
+| Requirement | Answer |
+|---|---|
+| Keys on dedicated hardware, AWS must not have access | **CloudHSM** |
+| S3/EBS encryption but key material in my own HSM | **KMS custom key store** backed by CloudHSM |
+| High availability | Cluster in **at least 2 AZs** |
+| Same keys in another Region | Second cluster, **cross-Region backup** restore |
+| Who used a key inside the HSM | **CloudWatch Logs** (CloudTrail only sees cluster API calls) |
+
+**Practice:** [week 2 exercises, Lab 3](../exercises.md#lab-3--kms-keys-envelope-encryption-and-key-policies-kms) (question on custom key stores).

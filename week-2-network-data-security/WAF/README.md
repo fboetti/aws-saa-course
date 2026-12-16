@@ -1,29 +1,47 @@
 # AWS WAF
 
-**AWS WAF** is a **Layer 7 web application firewall**. It inspects **HTTP/HTTPS requests** against a **Web ACL** (ordered rules) and **allows, blocks, counts** or challenges them (CAPTCHA).
+> **Week 2 · step 2 of 18.** Needs [VPC security groups and NACLs](../VPC/07-nacls.md): WAF picks up where they stop (they see IP/port, WAF sees the HTTP request). Next: [Shield](../Shield/README.md).
 
-> Exam shortcut: "**SQL injection**", "**XSS**", "**block IPs / countries**", "**rate limit per IP**", "**bots**" -> **WAF**. "**DDoS at L3/L4**" -> **Shield**. "**Enforce WAF across accounts**" -> **Firewall Manager**.
+**AWS WAF** is a **Layer 7 web application firewall**. It inspects **HTTP/HTTPS requests** against a **Web ACL** (ordered rules) and **allows, blocks, counts** or challenges them (CAPTCHA / Challenge). It also mitigates **L7 DDoS (HTTP floods)**.
+
+> Exam shortcut: "**SQL injection**", "**XSS**", "**block IPs / countries / headers**", "**rate limit per IP**", "**bots**" → **WAF**. "**DDoS at L3/L4**" → **Shield**. "**Enforce WAF across accounts**" → **Firewall Manager**.
 
 ## Where it attaches
 
 | Resource | Supported |
 |---|---|
-| **CloudFront** distribution | Yes (global, Web ACL created in **us-east-1**) |
-| **ALB** | Yes (regional) |
+| **CloudFront** | Yes (global; Web ACL managed in **us-east-1**) |
+| **Application Load Balancer** | Yes (Regional) |
 | **API Gateway** (REST) | Yes |
-| **AppSync**, **Cognito user pool** | Yes |
-| **NLB**, **EC2** directly | **No** (put CloudFront/ALB in front) |
+| **AppSync**, **Cognito user pools**, **App Runner**, **Verified Access** | Yes |
+| **NLB, CLB, EC2** directly | **No**: put CloudFront or an ALB in front |
 
-## Building blocks
+## Web ACLs and rules
 
-- **Web ACL**: container with rules, a **default action** (allow/block) and **capacity (WCU)** limit.
-- **Rule types**: **IP set** match, **geo match**, **string/regex** match, **size** constraint, **SQLi/XSS** match, **rate-based rule** (requests per 5 min per IP).
-- **Managed rule groups**: AWS-maintained (**Core rule set, SQL database, Known bad inputs, IP reputation, Bot Control**) or from AWS Marketplace.
-- **Logging**: to **Kinesis Data Firehose**, **S3** or **CloudWatch Logs**.
+- A **Web ACL** holds **rules** and **rule groups** evaluated by **priority**, plus a **default action** (allow or block). Each rule has an action: **Allow, Block, Count, CAPTCHA, Challenge**.
+- Rules match on **IP address** (IP sets), **country** (geo match), **headers, body, URI, query string**, **size constraints**, **SQL injection**, **XSS**, regex pattern sets.
+- **Rate-based rules** block an IP (or another key) that exceeds **N requests in a window** (e.g. 2,000 per 5 minutes): against **HTTP floods** and **brute force**.
+- **Managed rule groups** from AWS (**Core rule set**/OWASP, **Known bad inputs**, **SQL database**, **IP reputation**) or Marketplace sellers. **Bot Control** and **Fraud Control** (account takeover/creation) are paid add-ons.
+- **Capacity**: rules cost **WCUs**; a Web ACL has a limit (default **1,500**).
+- Start new rules in **Count** mode to see what they would block.
 
-## Related
+## Logging and cost
 
-- [Shield](../Shield/README.md): DDoS protection (Advanced includes WAF at no extra charge).
-- [FirewallManager](../FirewallManager/README.md): central WAF policies across an Organization.
-- [CloudFront](../../week-6-advanced-networking-data/CloudFront/README.md): edge delivery + geo restriction.
-- Rate limit/geo-block at the **edge** (CloudFront + WAF) rather than on the instance. **Security groups cannot deny**; to block a single IP use **NACL** or **WAF**.
+- Logs to **CloudWatch Logs**, **S3** or **Kinesis Data Firehose**; **sampled requests** in the console; CloudWatch metrics per rule.
+- Pricing: per **Web ACL**, per **rule**, per **million requests** (+ managed add-ons).
+
+## Exam tips
+
+| Requirement | Answer |
+|---|---|
+| Block SQL injection / XSS on an ALB, API Gateway or CloudFront | **WAF** (managed rule groups) |
+| Block one IP or a range at the edge | **WAF IP set** (or a NACL inside the VPC) |
+| Block or allow whole countries | **WAF geo match**, or **CloudFront geo restriction** for a simple allow/deny list |
+| Limit requests per client IP | **Rate-based rule** |
+| WAF in front of an NLB | Not supported → ALB or CloudFront in front |
+| Fixed IPs in front of an ALB that uses WAF | **Global Accelerator** + ALB (WAF on the ALB) |
+
+- **Security groups can't deny**; NACLs only see IP/port; **WAF sees the request content**.
+- Rate limiting and geo blocking belong at the **edge** (CloudFront + WAF), not on the instance.
+
+Related: [CloudFront](../../week-6-advanced-networking-data/CloudFront/README.md). **Practice:** [week 2 exercises, Lab 1](../exercises.md#lab-1--waf-web-acl-in-front-of-an-alb-waf).

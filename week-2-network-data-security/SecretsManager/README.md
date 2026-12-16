@@ -1,129 +1,86 @@
 # AWS Secrets Manager
 
-**AWS Secrets Manager** is a managed service to **store, retrieve, rotate and control access to secrets** such as **database credentials, API keys and tokens**, so they are **never hardcoded** in code or config files.
+> **Week 2 · step 8 of 18.** Needs [KMS](../KMS/README.md) (encrypts every secret) and [IAM roles](../../week-1-foundations-identity/IAM/01-identities.md) (how apps fetch secrets). Next: [CloudTrail](../CloudTrail/README.md).
 
-> Exam shortcut: "**store database credentials securely**" / "**automatic rotation of secrets**" / "**RDS password rotation**" / "**secrets replicated across Regions**" -> **Secrets Manager**. "Cheap config or secrets, no rotation" -> **SSM Parameter Store**. "Manage encryption keys" -> **KMS**.
+**AWS Secrets Manager** **stores, retrieves, rotates and controls access to secrets** (database credentials, API keys, tokens) so they are **never hardcoded** in code or config.
+
+> Exam shortcut: "**store database credentials securely**", "**automatic rotation**", "**RDS password rotation**", "**secrets replicated across Regions**" → **Secrets Manager**. "Cheap config values or secrets, no rotation" → **SSM Parameter Store**. "Manage encryption keys" → **KMS**.
+
+First choice, before storing anything: if the service supports an **IAM role**, use the role and store no credential at all.
 
 ## What it stores
 
-- **Database credentials** (RDS, Aurora, Redshift, DocumentDB), **API keys**, **OAuth tokens**, **SSH keys**, any text or binary up to **64 KB**.
-- A secret is usually **JSON key/value** pairs (username, password, host, port).
-- Secrets have **versions**, tracked with **staging labels**:
-  - **AWSCURRENT**: the active version.
-  - **AWSPREVIOUS**: the version before the last rotation.
-  - **AWSPENDING**: the new version during rotation.
+- DB credentials (RDS, Aurora, Redshift, DocumentDB), API keys, OAuth tokens, SSH keys: any text or binary up to **64 KB**, usually JSON (`username`, `password`, `host`, `port`).
+- **Versions** tracked by **staging labels**: **AWSCURRENT** (active), **AWSPREVIOUS** (before the last rotation), **AWSPENDING** (during rotation).
 
-## Key features
+## Features
 
 | Feature | Detail |
 |---|---|
-| **Automatic rotation** | Rotate on a **schedule** (e.g. every 30 days) with a **Lambda function** |
-| **Encryption** | Always encrypted at rest with **KMS** (**AWS managed key** `aws/secretsmanager` or a **customer managed key**) |
-| **Fine-grained access** | **IAM policies** and **resource-based policies** (incl. **cross-account**) |
-| **Multi-Region replication** | Replicate a secret to **other Regions** (read replicas kept in sync, can be **promoted** to standalone) |
+| **Automatic rotation** | On a schedule, with a **Lambda** function (or **managed rotation**) |
+| **Encryption** | **Always** at rest with KMS (`aws/secretsmanager` or a customer managed key) |
+| **Access** | **IAM policies** + **resource-based policies** (cross-account) |
+| **Multi-Region replication** | Read replicas in other Regions, kept in sync, **promotable** |
 | **Auditing** | **CloudTrail** logs every access and change |
-| **Native integrations** | **RDS, Aurora, Redshift, DocumentDB**, **ECS, EKS, Lambda, CloudFormation** |
+| **Integrations** | RDS, Aurora, Redshift, DocumentDB, ECS, EKS, Lambda, CloudFormation |
 
 ## Rotation
 
-1. Secrets Manager invokes a **rotation Lambda** on the schedule.
-2. Lambda goes through **4 steps**: **createSecret, setSecret, testSecret, finishSecret**.
-3. The new credential is set in the **database**, the staging label **AWSCURRENT** moves to the new version.
+1. Secrets Manager invokes the **rotation Lambda** on the schedule.
+2. Four steps: **createSecret → setSecret → testSecret → finishSecret**.
+3. The new credential is set in the database; **AWSCURRENT** moves to the new version.
 
-- **Managed rotation** (no Lambda to maintain) for **RDS, Aurora, Redshift, DocumentDB** master user credentials.
-- **Custom Lambda** for other secret types (third-party APIs, etc.).
-- The Lambda needs **network access** to the **database** (same VPC) **and** to **Secrets Manager** (VPC endpoint or NAT).
-- Apps must **fetch the secret at runtime** (or cache it) to pick up rotated values.
+- **Managed rotation** (no Lambda to maintain) for RDS, Aurora, Redshift, DocumentDB master credentials; **RDS can manage the master password** in Secrets Manager (`--manage-master-user-password`).
+- **Custom Lambda** for anything else (third-party APIs…).
+- The Lambda needs network access to the **database** (same VPC) **and** to **Secrets Manager** (interface endpoint or NAT: [VPC step 10](../VPC/10-vpc-endpoints.md)).
+- Apps must **fetch at runtime** (or cache with a refresh) to pick up rotated values.
 
 ## Accessing secrets
 
-- Apps call **GetSecretValue** through the **SDK / CLI**, authorized by their **IAM role**.
-- **Caching clients** reduce calls and cost.
-- **ECS**: inject secrets into **containers** as **environment variables** from the **task definition**.
-- **CloudFormation**: **dynamic references** `{{resolve:secretsmanager:secret-id:SecretString:password}}`.
-- **RDS** can **generate and manage the master password** in Secrets Manager (`--manage-master-user-password`).
-- **VPC interface endpoint** to reach Secrets Manager **privately**.
+- `GetSecretValue` through the SDK/CLI, authorized by the caller's **IAM role**; **caching clients** cut calls and cost.
+- **ECS/EKS**: inject into containers from the task definition.
+- **CloudFormation**: dynamic reference `{{resolve:secretsmanager:secret-id:SecretString:password}}`.
+- Restrict to a VPC endpoint with `aws:SourceVpce` in the resource policy.
+- **Deletion** has a **7–30 day recovery window** (default 30), restorable; force-delete skips it.
 
-## Pricing
-
-- Per **secret** per month.
-- Per **10,000 API calls**.
-- Replica secrets are billed as separate secrets.
-- **30-day free trial** per secret.
-- Costs **more** than **Parameter Store**.
-
-## Security
-
-- **KMS** encryption, **IAM** and **resource policies**, **CloudTrail** auditing.
-- Can **deny** access unless the request comes from a **VPC endpoint** (`aws:SourceVpce`).
-- **Deletion** has a **recovery window of 7 to 30 days** (default **30**), during which the secret can be **restored**. Force delete skips it.
-
-## CLI commands
-
-```bash
-# Create a secret
-aws secretsmanager create-secret \
-  --name prod/db/credentials \
-  --secret-string '{"username":"admin","password":"S3cr3t!"}'
-
-# Retrieve the secret value
-aws secretsmanager get-secret-value --secret-id prod/db/credentials
-
-# Update the value
-aws secretsmanager put-secret-value \
-  --secret-id prod/db/credentials \
-  --secret-string '{"username":"admin","password":"N3wS3cr3t!"}'
-
-# Enable automatic rotation every 30 days
-aws secretsmanager rotate-secret \
-  --secret-id prod/db/credentials \
-  --rotation-lambda-arn <lambda-arn> \
-  --rotation-rules AutomaticallyAfterDays=30
-
-# Replicate to another Region
-aws secretsmanager replicate-secret-to-regions \
-  --secret-id prod/db/credentials \
-  --add-replica-regions Region=eu-west-1
-
-# Attach a resource policy (e.g. cross-account access)
-aws secretsmanager put-resource-policy \
-  --secret-id prod/db/credentials \
-  --resource-policy file://policy.json
-
-# Delete with a recovery window (or restore it)
-aws secretsmanager delete-secret --secret-id prod/db/credentials --recovery-window-in-days 7
-aws secretsmanager restore-secret --secret-id prod/db/credentials
-```
-
-## Secrets Manager vs SSM Parameter Store
+## Secrets Manager vs Parameter Store
 
 | | **Secrets Manager** | **SSM Parameter Store** |
 |---|---|---|
-| **Purpose** | **Secrets** (credentials, keys) | **Config values** and secrets |
-| **Automatic rotation** | **Yes** (Lambda / managed) | **No** (build it yourself) |
-| **Multi-Region replication** | **Yes**, built in | No |
-| **Encryption** | **Always** (KMS) | **Optional** (`SecureString`, KMS) |
-| **Max size** | **64 KB** | **4 KB** standard / **8 KB** advanced |
-| **Cross-account sharing** | **Yes**, resource policy | Only **advanced** tier with RAM |
-| **Cost** | **Per secret** + API calls | **Free** standard tier |
-| **RDS integration** | **Native** | Manual |
+| Purpose | **Secrets** | **Config values** and secrets |
+| Automatic rotation | **Yes** | **No** (build it yourself) |
+| Multi-Region replication | **Yes** | No |
+| Encryption | **Always** (KMS) | Optional (`SecureString`) |
+| Max size | **64 KB** | **4 KB** standard / **8 KB** advanced |
+| Cross-account | Resource policy | Advanced tier via RAM |
+| Cost | **Per secret per month** + per 10,000 calls (30-day trial) | **Free** standard tier |
+| RDS integration | **Native** | Manual |
 
-## Related services
+## Commands
 
-| Service | Purpose |
+```bash
+aws secretsmanager create-secret --name lab/db/credentials \
+  --secret-string '{"username":"admin","password":"S3cr3t!"}'
+aws secretsmanager get-secret-value --secret-id lab/db/credentials
+aws secretsmanager put-secret-value --secret-id lab/db/credentials \
+  --secret-string '{"username":"admin","password":"N3wS3cr3t!"}'
+aws secretsmanager list-secret-version-ids --secret-id lab/db/credentials   # staging labels
+aws secretsmanager rotate-secret --secret-id lab/db/credentials \
+  --rotation-lambda-arn $LAMBDA_ARN --rotation-rules AutomaticallyAfterDays=30
+aws secretsmanager replicate-secret-to-regions --secret-id lab/db/credentials --add-replica-regions Region=eu-west-1
+aws secretsmanager delete-secret --secret-id lab/db/credentials --recovery-window-in-days 7
+aws secretsmanager restore-secret --secret-id lab/db/credentials
+```
+
+## Exam tips
+
+| Requirement | Answer |
 |---|---|
-| **KMS** | Manages the **encryption keys** that protect secrets |
-| **SSM Parameter Store** | Cheaper **config / secret** storage, **no rotation** |
-| **ACM** | Manages **TLS certificates**, not credentials |
-| **IAM roles** | Preferred over stored credentials when the **service supports it** |
-| **CloudHSM** | **Dedicated hardware** for keys, not secret storage |
+| Rotate RDS credentials automatically | **Secrets Manager** (managed rotation) |
+| Cheapest storage for config strings | **Parameter Store** (standard) |
+| Same secret available in a DR Region | **Multi-Region replication** |
+| Another account must read the secret | **Resource policy** + a **customer managed KMS key** it can use |
+| Rotation Lambda times out | Network path to the DB **and** to Secrets Manager (endpoint/NAT) |
+| Secret deleted by mistake | **Restore** within the recovery window |
 
-## Quick reference (exam)
-
-- Secrets Manager = store and **automatically rotate** **DB credentials, API keys** and other secrets.
-- **Rotation** uses a **Lambda** function. **Managed rotation** for **RDS, Aurora, Redshift, DocumentDB**.
-- Always **encrypted with KMS**. Access via **IAM** and **resource policies** (**cross-account** supported).
-- **Multi-Region replication** for DR and multi-Region apps.
-- **Staging labels**: **AWSCURRENT, AWSPREVIOUS, AWSPENDING**.
-- Secret up to **64 KB**. Deletion has a **7 to 30 day** recovery window.
-- **Rotation + RDS** -> **Secrets Manager**. **Cheapest config storage** -> **Parameter Store**.
+**Practice:** [week 2 exercises, Lab 5](../exercises.md#lab-5--secrets-manager-and-a-lambda-that-reads-the-secret-secrets-manager).

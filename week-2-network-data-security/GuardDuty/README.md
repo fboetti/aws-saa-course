@@ -1,58 +1,60 @@
 # Amazon GuardDuty
 
-**Amazon GuardDuty** is an **intelligent threat detection** service. It continuously analyzes **AWS logs and network activity** using **machine learning, anomaly detection and threat intelligence feeds** to find **malicious or unauthorized behavior** in your accounts and workloads.
+> **Week 2 · step 10 of 18.** Needs [CloudTrail](../CloudTrail/README.md) and [VPC Flow Logs](../VPC/09-monitoring-troubleshooting.md): GuardDuty reads them for you. First of the detection services; the pattern they share is in the [week overview](../README.md#how-the-detection-services-work-together). Next: [Inspector](../Inspector/README.md).
 
-> Exam shortcut: "**detect threats / compromised instances / malicious activity**", "**intelligent threat detection**", "**no agents, one click**", "**analyze CloudTrail, VPC Flow Logs and DNS logs**" -> **GuardDuty**. "**Investigate** the root cause" -> **Detective**. "**Aggregate** findings" -> **Security Hub**.
+**Amazon GuardDuty** is **intelligent threat detection**: it continuously analyzes **AWS logs and network activity** with **machine learning, anomaly detection and threat intelligence** to find **malicious or unauthorized behaviour**.
+
+> Exam shortcut: "**detect threats / compromised instances / malicious activity**", "**crypto-mining**", "**leaked credentials used from a strange IP**", "**no agents, one click**" → **GuardDuty**.
 
 ## Key points
 
-- **Fully managed**, **no agents** or software to install, **no impact on performance** of your resources.
-- **Enable with one click** and a **30-day free trial**, then **pay by volume of data analyzed**.
-- **Regional** service: enable it in **each Region** you use.
-- **Detective**, not preventive: it **finds** threats but does **not block** them. Use **EventBridge** to trigger a response.
-- Works through **independent, duplicated data streams**: you **do not need to enable** CloudTrail, VPC Flow Logs or DNS logs yourself for GuardDuty to read them.
+- **Fully managed, no agents**, no performance impact. One click, **30-day free trial**, then **pay per volume analyzed**.
+- Reads **independent copies** of the logs: you **don't need to enable** CloudTrail trails, Flow Logs or DNS logging for GuardDuty.
+- **Detects, doesn't prevent**: response goes through **EventBridge**.
 
 ## Data sources
 
 | Source | Detects |
 |---|---|
-| **CloudTrail management events** | **Unusual API calls**, **unauthorized deployments**, **disabled logging**, **password policy changes**, calls from **malicious IPs** |
-| **CloudTrail S3 data events** | **Suspicious S3 access** (such as **GetObject, ListBucket, DeleteBucket**), data exfiltration |
-| **VPC Flow Logs** | **Unusual network traffic**, **port scanning**, traffic with **known malicious IPs** |
-| **DNS logs** | **Compromised instances** talking to **malicious domains**, **data exfiltration via DNS** (only for **Route 53 Resolver**) |
-| **EKS audit logs** and **runtime monitoring** | **Suspicious activity** in **Kubernetes** clusters and containers |
-| **EBS volumes (malware protection)** | **Malware scan** of EBS volumes when a finding suggests an infected **EC2** or **container** |
-| **RDS login activity** | **Anomalous logins** to **Aurora** and **RDS** databases |
-| **Lambda network activity** | **Suspicious network traffic** from **Lambda** functions |
+| **CloudTrail management events** | Unusual API calls, **disabled logging**, calls from **malicious IPs**, credential misuse |
+| **CloudTrail S3 data events** | Suspicious S3 access, exfiltration |
+| **VPC Flow Logs** | Port scanning, unusual traffic, traffic to known bad IPs |
+| **DNS logs** (Route 53 Resolver) | Instances talking to **malicious domains**, **DNS exfiltration**, crypto-mining pools |
+| **EKS audit logs / runtime monitoring** | Suspicious Kubernetes and container activity |
+| **Malware protection** | Scans **EBS volumes** (and S3 uploads) when a finding suggests malware |
+| **RDS login activity** | Anomalous logins to Aurora/RDS |
+| **Lambda network activity** | Suspicious traffic from functions |
 
-Also uses **threat intelligence** feeds from **AWS**, **CrowdStrike** and **Proofpoint** (**malicious IPs and domains**), plus **your own** trusted IP lists and threat lists.
+Plus threat-intelligence feeds (AWS, CrowdStrike, Proofpoint) and **your own** trusted-IP and threat lists.
 
 ## Findings
 
-- Each **finding** has a **severity** (**Low, Medium, High**), the **affected resource** and the **actor**.
-- Finding types follow the pattern `ThreatPurpose:ResourceType/ThreatFamily` (for example **Backdoor:EC2/C&CActivity.B**, **UnauthorizedAccess:IAMUser/...**, **CryptoCurrency:EC2/BitcoinTool.B**).
-- Findings are sent to the **GuardDuty console**, **EventBridge**, and can be exported to **S3**.
-- **Suppression rules** hide **known false positives**, **trusted IP lists** and **threat IP lists** tune the detection.
+- **Severity** Low / Medium / High, affected **resource** and **actor**.
+- Type format `ThreatPurpose:ResourceType/ThreatFamily`, e.g. `Backdoor:EC2/C&CActivity.B`, `CryptoCurrency:EC2/BitcoinTool.B`, `UnauthorizedAccess:IAMUser/InstanceCredentialExfiltration`.
+- **Suppression rules** hide known false positives. Findings export to S3 and flow to **Security Hub** and **Detective**.
 
 ## Automated response
 
-**GuardDuty finding -> EventBridge rule -> target**
+**GuardDuty finding → EventBridge rule → target**: Lambda (isolate the instance by swapping its SG, revoke a session, block an IP in a NACL/WAF), SNS (notify), Step Functions / SSM Automation (runbook).
 
-- **Lambda**: isolate an instance, **change a security group**, **revoke credentials**.
-- **SNS**: notify the security team.
-- **Step Functions / Systems Manager**: run a **remediation runbook**.
-- Findings also flow into **Security Hub** and **Detective**.
+## Commands
 
-## Multi-account
-
-- Use **AWS Organizations** with a **delegated administrator** account to **enable GuardDuty across all accounts** and Regions.
-- **Auto-enable** for **new accounts** joining the organization.
-- **Findings** from member accounts are **aggregated** in the administrator account.
+```bash
+DETECTOR_ID=$(aws guardduty create-detector --enable --query DetectorId --output text)
+aws guardduty create-sample-findings --detector-id $DETECTOR_ID     # fake findings to test alerting
+aws guardduty list-findings --detector-id $DETECTOR_ID \
+  --finding-criteria '{"Criterion":{"severity":{"Gte":7}}}'
+aws guardduty enable-organization-admin-account --admin-account-id <account-id>
+```
 
 ## Exam tips
 
-- **Detect crypto-mining or compromised EC2** -> **GuardDuty** (DNS and flow log analysis).
-- **Detect unusual API activity or leaked credentials** -> **GuardDuty** (CloudTrail analysis).
-- **React automatically to a finding** -> **EventBridge** + **Lambda / SNS**.
-- **GuardDuty does not prevent attacks**: use **WAF, Shield, security groups, NACLs** for prevention.
-- **Scan for vulnerabilities in EC2 / ECR / Lambda** -> **Inspector**. **Discover sensitive data in S3** -> **Macie**.
+| Requirement | Answer |
+|---|---|
+| Detect a compromised EC2 instance / crypto-mining | **GuardDuty** |
+| Detect credentials used from an unusual location | **GuardDuty** |
+| Respond automatically to a finding | **EventBridge** + Lambda / SNS |
+| Enable for every account, including new ones | **Delegated admin** + auto-enable |
+| *Prevent* the attack | WAF, Shield, SGs, NACLs, not GuardDuty |
+
+**Practice:** [week 2 exercises, Lab 7](../exercises.md#lab-7--guardduty-findings-and-an-automated-alert-guardduty).

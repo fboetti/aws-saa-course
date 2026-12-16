@@ -4,7 +4,7 @@ Exam: **50 scored + 15 unscored** questions, pass **720/1000**. Domains: **Secur
 ~8-10 h/week. At the end of each week do **20-30 practice questions** and log the wrong answers.
 
 Service folders are grouped by week (`week-1-…` to `week-7-…`, plus `extra-out-of-scope/`). Week 8 is revision only, so it has no folder.
-A service that spans weeks stays in the first week that introduces it. For example, all of `VPC/` sits in week 2, but its transit-gateway, endpoints and peering notes are studied in week 6. 🆕 = added to fill a gap.
+A service that spans weeks stays in the first week that introduces it. For example, all of `VPC/` sits in week 2, but its endpoints, peering, transit-gateway, sharing and lattice notes (steps 10–14) are studied in week 6. 🆕 = added to fill a gap.
 
 ## Week 1 — Foundations & identity (D1 · 1.1)
 | Topic | Notes |
@@ -17,17 +17,19 @@ A service that spans weeks stays in the first week that introduces it. For examp
 | Labs | 1 secure account, 2 least-privilege policy, 3 cross-account STS, 4 Organizations + SCP |
 
 ## Week 2 — Network & data security (D1 · 1.2, 1.3)
+Start from the [week 2 study path](week-2-network-data-security/README.md): it orders the services below and compares the security services in one table.
+
 | Topic | Notes |
 |---|---|
-| VPC, subnets, route tables, IGW/NAT | [VPC](week-2-network-data-security/VPC/README.md), [route-tables](week-2-network-data-security/VPC/route-tables/README.md), [gateways](week-2-network-data-security/VPC/gateways/README.md), [networking](week-2-network-data-security/VPC/networking/README.md) |
-| SG & NACL | [security-groups](week-2-network-data-security/VPC/security-groups/README.md), [nacl](week-2-network-data-security/VPC/nacl/README.md), [nacl lab](week-2-network-data-security/VPC/labs/nacl/README.md) |
+| VPC build: CIDR, subnets, route tables, IGW/NAT, IPs | [VPC](week-2-network-data-security/VPC/README.md) steps [1](week-2-network-data-security/VPC/01-addressing-subnets.md), [2](week-2-network-data-security/VPC/02-route-tables.md), [3](week-2-network-data-security/VPC/03-internet-access.md), [4](week-2-network-data-security/VPC/04-ip-addresses-eni-eip.md), [5](week-2-network-data-security/VPC/05-default-vpc.md) |
+| SG & NACL, admin access, troubleshooting | [security-groups](week-2-network-data-security/VPC/06-security-groups.md), [nacls](week-2-network-data-security/VPC/07-nacls.md), [admin-access](week-2-network-data-security/VPC/08-admin-access.md), [monitoring](week-2-network-data-security/VPC/09-monitoring-troubleshooting.md) |
+| Hybrid connectivity | [VPN](week-2-network-data-security/VPC/15-vpn.md), [Direct Connect](week-2-network-data-security/VPC/16-direct-connect.md), [VPC exam tips](week-2-network-data-security/VPC/17-exam-tips.md) |
 | Edge protection | 🆕 [WAF](week-2-network-data-security/WAF/README.md), [Shield](week-2-network-data-security/Shield/README.md), [FirewallManager](week-2-network-data-security/FirewallManager/README.md) |
-| Threat detection | [GuardDuty](week-2-network-data-security/GuardDuty/README.md), [Macie](week-2-network-data-security/Macie/README.md), [Inspector](week-2-network-data-security/Inspector/README.md), [Detective](week-2-network-data-security/Detective/README.md), [SecurityHub](week-2-network-data-security/SecurityHub/README.md) |
 | Encryption & secrets | [KMS](week-2-network-data-security/KMS/README.md), [CloudHSM](week-2-network-data-security/CloudHSM/README.md), [ACM](week-2-network-data-security/ACM/README.md), [SecretsManager](week-2-network-data-security/SecretsManager/README.md) |
-| Hybrid connectivity | [Direct Connect](week-2-network-data-security/VPC/direct-connect/README.md), bastion: [bastion](week-2-network-data-security/VPC/bastion/README.md) |
-| Audit & compliance | [CloudTrail](week-2-network-data-security/CloudTrail/README.md), [Artifact](week-2-network-data-security/Artifact/README.md), [AuditManager](week-2-network-data-security/AuditManager/README.md) |
+| Logging & threat detection | [CloudTrail](week-2-network-data-security/CloudTrail/README.md), [GuardDuty](week-2-network-data-security/GuardDuty/README.md), [Inspector](week-2-network-data-security/Inspector/README.md), [Macie](week-2-network-data-security/Macie/README.md), [Detective](week-2-network-data-security/Detective/README.md), [SecurityHub](week-2-network-data-security/SecurityHub/README.md) |
+| Compliance | [Artifact](week-2-network-data-security/Artifact/README.md), [AuditManager](week-2-network-data-security/AuditManager/README.md) |
 | Auth for apps | [Cognito](week-2-network-data-security/Cognito/README.md), [DirectoryService](week-2-network-data-security/DirectoryService/README.md) |
-| Labs | 5 VPC, 6 KMS + ACM, 7 Secrets Manager, 8 CloudTrail/GuardDuty/Macie |
+| Labs | 5 VPC: [VPC exercises](week-2-network-data-security/VPC/exercises.md) · 6 KMS + ACM, 7 Secrets Manager, 8 CloudTrail/GuardDuty/Macie: [week 2 exercises](week-2-network-data-security/exercises.md) |
 
 ## Week 3 — Storage & databases (D3 · 3.1, 3.3; D2)
 | Topic | Notes |
@@ -65,7 +67,7 @@ A service that spans weeks stays in the first week that introduces it. For examp
 | Topic | Notes |
 |---|---|
 | Edge & acceleration | [CloudFront](week-6-advanced-networking-data/CloudFront/README.md), [GlobalAccelerator](week-6-advanced-networking-data/GlobalAccelerator/README.md) |
-| VPC connectivity | [transit-gateway](week-2-network-data-security/VPC/transit-gateway/README.md), [vpc-endpoints](week-2-network-data-security/VPC/vpc-endpoints/README.md) (PrivateLink), [vpc-peering](week-2-network-data-security/VPC/vpc-peering/README.md), [vpc-lattice](week-2-network-data-security/VPC/vpc-lattice/README.md), [vpc-sharing](week-2-network-data-security/VPC/vpc-sharing/README.md), [elastic-ip](week-2-network-data-security/VPC/elastic-ip/README.md) |
+| VPC connectivity | [vpc-endpoints](week-2-network-data-security/VPC/10-vpc-endpoints.md) (PrivateLink), [vpc-peering](week-2-network-data-security/VPC/11-vpc-peering.md), [transit-gateway](week-2-network-data-security/VPC/12-transit-gateway.md), [vpc-sharing](week-2-network-data-security/VPC/13-vpc-sharing.md), [vpc-lattice](week-2-network-data-security/VPC/14-vpc-lattice.md) (includes the connectivity comparison), [elastic-ip](week-2-network-data-security/VPC/04-ip-addresses-eni-eip.md) |
 | Streaming & ETL | [Kinesis](week-6-advanced-networking-data/Kinesis/README.md), [MSK](week-6-advanced-networking-data/MSK/README.md), [Glue](week-6-advanced-networking-data/Glue/README.md), [Athena](week-6-advanced-networking-data/Athena/README.md), [DataLake](week-6-advanced-networking-data/DataLake/README.md) (Lake Formation) |
 | Data transfer / migration | [DataSync](week-6-advanced-networking-data/DataTransfer%20(services%20aggregator)/DataSync/README.md), [DMS](week-6-advanced-networking-data/DataTransfer%20(services%20aggregator)/DMS/README.md), [SnowFamily](week-6-advanced-networking-data/DataTransfer%20(services%20aggregator)/SnowFamily/README.md), [TransferFamily](week-6-advanced-networking-data/DataTransfer%20(services%20aggregator)/TransferFamily/README.md), [AppFlow](week-6-advanced-networking-data/DataTransfer%20(services%20aggregator)/AppFlow/README.md), [StorageGateway](week-6-advanced-networking-data/StorageGateway/README.md), [MigrationHub](week-6-advanced-networking-data/MigrationHub/README.md) |
 | Labs | 13 S3 + CloudFront OAC, 15 endpoints + peering, 16 Firehose→S3→Glue→Athena |
@@ -86,7 +88,7 @@ A service that spans weeks stays in the first week that introduces it. For examp
   - SG vs NACL · Gateway vs Interface endpoint · Peering vs Transit Gateway vs PrivateLink
   - EBS vs EFS vs FSx vs S3 · RDS Multi-AZ vs Read Replica · Secrets Manager vs Parameter Store
   - KMS vs CloudHSM · WAF vs Shield vs Firewall Manager · CloudFront vs Global Accelerator
-- Per-service cheat sheets: [EC2/exam-tips](week-4-compute-decoupling/EC2/exam-tips.md), [IAM/exam-tips](week-1-foundations-identity/IAM/13-exam-tips.md).
+- Per-service cheat sheets: [EC2/exam-tips](week-4-compute-decoupling/EC2/exam-tips.md), [IAM/exam-tips](week-1-foundations-identity/IAM/13-exam-tips.md), [VPC/exam-tips](week-2-network-data-security/VPC/17-exam-tips.md), [week 2 confused pairs](week-2-network-data-security/README.md#commonly-confused-pairs-week-2).
 
 ## Out-of-exam / extra reading (not in the weekly plan)
 [AIDevTools](extra-out-of-scope/AIDevTools%20(services%20aggregator)/README.md), [MachineLearning](extra-out-of-scope/MachineLearning/README.md), [MediaConvert](extra-out-of-scope/MediaConvert/README.md), [ElasticTranscoder](extra-out-of-scope/ElasticTranscoder%20(discontinued)/README.md), [DeviceFarm](extra-out-of-scope/DeviceFarm/README.md), [Lambda labs](week-4-compute-decoupling/Lambda/basic/README.md).
