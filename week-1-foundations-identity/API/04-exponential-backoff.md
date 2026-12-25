@@ -53,16 +53,6 @@ Write your own retry loop only for raw HTTP calls or for retrying a whole busine
 - **Lambda async invocations** retry twice automatically, then send failures to a DLQ or an on-failure destination.
 - Backoff fixes **transient** pushback. If throttling is constant, the real fix is capacity: request a quota increase, switch DynamoDB to **on-demand** or raise provisioned capacity, spread S3 load across more **prefixes**, or add caching.
 
-## Exam mapping
-
-| Question phrasing | Answer |
-|---|---|
-| Requests intermittently fail with throttling / `ProvisionedThroughputExceededException` / `503 SlowDown` — make the app resilient | **Exponential backoff with jitter** and a retry limit (built into the SDK) |
-| Many clients retry at the same moment and overload the service again | Add **jitter** |
-| Retries create duplicate resources/orders | Make the operation **idempotent** (client token / idempotency key) |
-| Some messages keep failing after all retries | **Dead-letter queue** |
-| Sustained throttling on a DynamoDB table | Backoff **and** more capacity (on-demand / auto scaling), better partition key |
-
 Related: [SQS](../../week-4-compute-decoupling/SQS/README.md), [DynamoDB](../../week-3-storage-databases/DynamoDB/README.md), [Kinesis](../../week-6-advanced-networking-data/Kinesis/README.md).
 
 ## References

@@ -15,9 +15,9 @@ Read in this order: each note builds on the previous ones. The steps follow the 
 | 3 | [SigV4 Signing](03-sigv4.md) | How do credentials become a signed request? Credential scope, presigned URLs, auth errors |
 | 4 | [Exponential Backoff](04-exponential-backoff.md) | What if the service throttles or fails? Retry with backoff + jitter, idempotency, SDK retry modes |
 | **C. Revision** | | |
-| 5 | [Exam Info and Tips](05-exam-tips.md) | Scenario → answer sheet, numbers to memorise, wrong-answer patterns |
+| 5 | [Exam Info and Tips](05-exam-tips.md) | Scenario → answer sheet, where the numbers live, wrong-answer patterns |
 
-Related notes elsewhere: [IAM](../IAM/README.md) (policies and evaluation decide step 3 below), [Cross-Account Roles](../IAM/05-cross-account-roles.md), [Federation](../IAM/06-federation.md), [MFA, Passwords and Credentials](../IAM/10-mfa-passwords-credentials.md).
+Related notes elsewhere: [IAM](../IAM/README.md) (policies and evaluation decide the "authorize" step below), [Cross-Account Roles](../IAM/05-cross-account-roles.md), [Federation](../IAM/06-federation.md), [MFA, Passwords and Credentials](../IAM/10-mfa-passwords-credentials.md).
 
 **Practice:** hands-on labs for every step are in [Exercises](exercises.md).
 
@@ -25,12 +25,7 @@ Related notes elsewhere: [IAM](../IAM/README.md) (policies and evaluation decide
 
 ## The life of an API request
 
-Every AWS action — a console click, a CLI command, an SDK call, a CloudFormation deploy — ends up as a **signed HTTPS request to a service API endpoint**. Four questions decide whether it succeeds:
-
-1. **Which credentials?** Long-term [access keys](01-access-keys.md) (`AKIA…`) or temporary [STS credentials](02-sts.md) (`ASIA…` + session token).
-2. **Is the request authentic?** It must carry a valid [SigV4 signature](03-sigv4.md), scoped to date, region and service.
-3. **Is it authorized?** IAM evaluates the identity, resource, session and organization policies, explicit deny wins ([Policy Evaluation](../IAM/04-policy-evaluation.md)).
-4. **What if the service pushes back?** Throttling and transient errors are retried with [exponential backoff and jitter](04-exponential-backoff.md).
+Every AWS action — a console click, a CLI command, an SDK call, a CloudFormation deploy — ends up as a **signed HTTPS request to a service API endpoint**.
 
 ```
 credentials ──► SigV4 sign ──► HTTPS ──► AWS endpoint ──► authenticate (signature)
@@ -55,12 +50,4 @@ Points 4 and 5 are why the exam answer is almost always "**use an IAM role**": t
 
 API topics belong to **Domain 1: Design Secure Architectures**; backoff also shows up in **Domain 2: Resilient Architectures**. You will not compute a signature: the questions are about consequences.
 
-Most-tested ideas:
-
-- **Roles over access keys**: temporary credentials auto-expire; never embed keys.
-- `AssumeRole` needs **both** a trust policy and the caller's `sts:AssumeRole` permission; role chaining caps at **1 h**.
-- Third-party access → **External ID**; on-premises servers → **IAM Roles Anywhere**.
-- **S3 presigned URLs**: max 7 days (IAM user), never longer than temporary credentials; CloudFront private content → CloudFront signed URLs/cookies.
-- Throttling → **exponential backoff with jitter**, idempotency tokens, DLQs.
-
-More: [Exam Info and Tips](05-exam-tips.md).
+Scenarios: [Exam Info and Tips](05-exam-tips.md).

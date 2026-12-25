@@ -15,8 +15,6 @@ Temporary credentials are **three values + an expiry**, not two:
 | **Session token** | long base64 blob | **Required with every request**; SDKs/CLI send it automatically (`x-amz-security-token`) |
 | Expiration | timestamp | Credentials **cannot be renewed** — call STS again to get fresh ones |
 
-- Raw HTTP clients must send the session token explicitly; forgetting it produces `403` / auth errors even with correct keys.
-- Expired credentials fail with `ExpiredToken`; clock skew produces `RequestExpired`/signature errors.
 - STS is a **global service**, but AWS recommends the **regional endpoints** (`sts.<region>.amazonaws.com`) over the legacy global one (`sts.amazonaws.com`, pinned to us-east-1) for latency and resilience.
 
 ## The API calls you must know
@@ -33,24 +31,7 @@ Temporary credentials are **three values + an expiry**, not two:
 
 ## `AssumeRole` in detail
 
-A role has **two policies**, and the exam loves testing which is which:
-
-- **Trust policy** (resource-based, on the role) — *who may assume it*. `Principal` must be an **account, role, user, federated principal or service** — not an arbitrary "permissions" statement.
-- **Permissions policy** (identity-based, attached to the role) — *what the session may do*.
-
-Cross-account flow: (1) the **target** role's trust policy allows the source account/role; (2) the **source** identity policy allows `sts:AssumeRole` on the role ARN. Both sides are required ([Cross-Account Roles](../IAM/05-cross-account-roles.md) covers the IAM side, External ID and role vs resource policy).
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [{
-    "Effect": "Allow",
-    "Principal": { "AWS": "arn:aws:iam::111122223333:root" },
-    "Action": "sts:AssumeRole",
-    "Condition": { "StringEquals": { "sts:ExternalId": "unique-per-customer-id" } }
-  }]
-}
-```
+Who may assume a role and what both sides need, with policies and External ID: [Cross-Account Roles](../IAM/05-cross-account-roles.md). This section is the call itself.
 
 ```bash
 aws sts assume-role \
@@ -64,24 +45,11 @@ Key knobs and traps:
 - **`DurationSeconds`** — default **1 hour** (3600 s). Max is the role's **`MaxSessionDuration`** (1–12 h). You cannot request longer than the role allows.
 - **Role chaining** (using role A's temporary credentials to assume role B) caps the session at **1 hour**, regardless of `MaxSessionDuration` — a classic trap.
 - **`RoleSessionName`** is required; it appears in CloudTrail as `arn:aws:sts::<account>:assumed-role/<RoleName>/<session-name>` — this is how you audit *who* used the role.
-- **Session policies** (passed to `AssumeRole`) can only **narrow** permissions — the effective permissions are the **intersection** of the role's identity policy and the session policy. They can never grant more.
-- **Session tags** (`--tags`) flow into `aws:PrincipalTag` conditions (ABAC); `TransitiveTagKeys` carries them through role chaining.
+- **Session policies** (`--policy`) [narrow the session](../IAM/03-permission-boundaries-scps.md#session-policies).
+- **Session tags** (`--tags`) feed [ABAC](../IAM/08-abac.md#session-tags-and-federation).
 - **MFA**: require it in the trust policy with `aws:MultiFactorAuthPresent` (optionally `aws:MultiFactorAuthAge`); get the MFA-verified token via `GetSessionToken` (or an MFA-conditional `AssumeRole`).
-- **External ID**: the anti-**confused-deputy** control for third-party/SaaS access — the customer's unique ID is baked into the trust policy condition and passed by the vendor on `AssumeRole`.
 
-## Federation: pick the right API
-
-How each federation flow works end to end (SAML, OIDC, Cognito, Identity Center) is in [Identity Federation](../IAM/06-federation.md); here is the STS call each one ends in.
-
-| Scenario | Answer |
-|---|---|
-| Corporate employees use **AD FS / Okta / Azure AD** to sign in | **SAML 2.0 → `AssumeRoleWithSAML`** (or **IAM Identity Center**, which wraps federation + permission sets) |
-| Mobile/web app users sign in with **Google/Facebook/Apple/any OIDC** | **Cognito Identity Pools** → `AssumeRoleWithWebIdentity` |
-| **GitHub Actions / GitLab CI / any OIDC CI** needs AWS access with no stored secrets | **`AssumeRoleWithWebIdentity`** with the CI provider as OIDC IdP |
-| Custom login portal / legacy IdP that can't do SAML/OIDC | **`GetFederationToken`** (custom identity broker) |
-| One AWS account needs to act in **another account** | **`AssumeRole`** + trust policy + `sts:AssumeRole` permission |
-| EC2/Lambda/ECS application needs credentials | **IAM role** — the platform calls STS and rotates credentials for you (IMDS/credential provider) |
-| You need the current account ID / identity | **`GetCallerIdentity`** |
+Which federation option fits which scenario: [Identity Federation](../IAM/06-federation.md#choosing-quickly).
 
 ## Duration limits (memorize the odd ones)
 
@@ -101,33 +69,12 @@ The **minimum** for every call is **15 minutes** (900 s).
 | Credentials from | Restrictions |
 |---|---|
 | `GetSessionToken` | Cannot call **IAM** APIs unless MFA was included; cannot call STS except `AssumeRole` and `GetCallerIdentity` |
-| `GetFederationToken` | Cannot call **IAM** APIs; cannot call STS except `GetCallerIdentity` (so **no `AssumeRole`**) |
+| `GetFederationToken` | Limited to the calling IAM user's permissions ∩ session policy; cannot call **IAM** APIs; cannot call STS except `GetCallerIdentity` (so **no `AssumeRole`**) |
 | `AssumeRole*` | Limited to the role's permissions ∩ session policy; can assume other roles (role chaining, 1 h cap) |
 
 ## Exam traps
 
-- Temporary credentials are **not renewable** — re-call STS (SDKs refresh automatically; hand-rolled HTTP code must too).
-- `AssumeRoleWithSAML` / `AssumeRoleWithWebIdentity` **do not need AWS credentials** to call — that is the point of federation.
-- `GetFederationToken` credentials are limited to the **intersection** of the calling IAM user's permissions and the session policy — they can never exceed the caller, and they **cannot be used to assume another role**.
-- **Root user credentials cannot call `AssumeRole`** at all — it must be called by an IAM user or role (and root should have no access keys anyway).
-- A trust policy with `Principal: arn:aws:iam::<account>:root` does **not** mean "only the root user": it trusts the **whole account**, delegating to that account's IAM policies who may actually call `sts:AssumeRole`.
-- Cross-account questions require **both** the trust policy and the caller's identity permission — forgetting one is the standard wrong answer.
-- IAM Identity Center is a **front-end for workforce SSO** that uses STS underneath — not a replacement API call.
-- The **`ASIA` prefix** on an access key ID tells you it is temporary; `AKIA` means a long-term IAM user key (likely to be flagged in a "stolen credentials" question).
-
-## Exam mapping (quick)
-
-| Question phrasing | Answer |
-|---|---|
-| "Give an on-premises server/app temporary AWS credentials without storing long-term keys" | **IAM Roles Anywhere** (X.509 certificate from your PKI → `CreateSession` → role credentials); for humans, **IAM Identity Center** |
-| "Third-party vendor accesses our account; prevent confused deputy" | `AssumeRole` + **`sts:ExternalId`** |
-| "Employees sign in with corporate AD and get AWS console access" | **SAML 2.0** (`AssumeRoleWithSAML`) / **IAM Identity Center** |
-| "Mobile app users authenticate with Google and upload to S3" | **Cognito Identity Pools** (`AssumeRoleWithWebIdentity`) |
-| "CI pipeline needs AWS access with no long-lived secrets" | OIDC + `AssumeRoleWithWebIdentity` |
-| "API calls must require MFA for sensitive actions" | `GetSessionToken` / `AssumeRole` + `aws:MultiFactorAuthPresent` condition |
-| "Role session expires after 1 hour even though max is 12 h" | **Role chaining** cap — assume the role again to refresh |
-| "Restrict an assumed role further per request" | **Session policies** (intersection, never expansion) |
-| "Which account am I in / which identity is this key?" | `aws sts get-caller-identity` |
+- **Root user credentials cannot call `AssumeRole`** at all — it must be called by an IAM user or role.
 
 Related: [Access Keys](01-access-keys.md), [SigV4](03-sigv4.md), [Cross-Account Roles](../IAM/05-cross-account-roles.md), [Federation](../IAM/06-federation.md), [Identity Center](../IAM/07-identity-center.md).
 

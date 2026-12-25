@@ -90,10 +90,9 @@ A company portal authenticates users against its own directory, then calls `sts:
 ## Security details to know
 
 - Federated principals appear in policies as `"Principal": {"Federated": "..."}` in the **trust policy**; the role's permission policy defines what they can do.
-- Pass **session tags** from SAML/OIDC attributes to enable [ABAC](08-abac.md).
-- Narrow a session further with a **session policy**.
+- IdP attributes can become **session tags** for [ABAC](08-abac.md#session-tags-and-federation).
 - Restrict who may assume the role with conditions on `SAML:` / provider-specific claims (`sub`, `aud`, `amr`).
-- Session duration: 1 h default, up to 12 h; users re-authenticate with the IdP afterward.
+- When the [session](../API/02-sts.md#duration-limits-memorize-the-odd-ones) ends, users re-authenticate with the IdP.
 - All activity is in CloudTrail with the federated user/session name.
 
 ## Choosing quickly
@@ -107,16 +106,6 @@ A company portal authenticates users against its own directory, then calls `sts:
 | Kubernetes pods on EKS | **IRSA** / EKS Pod Identity |
 | Legacy non-SAML directory | **Custom identity broker** |
 | Corporate AD in the cloud | **Managed AD / AD Connector** |
-| On-prem servers, no IdP | **IAM Roles Anywhere** |
-
-## Exam tips
-
-- "Users already exist in a corporate directory, avoid creating IAM users" → **federation** (SAML 2.0 or Identity Center).
-- "Millions of mobile users, social login" → **Cognito**, not IAM users.
-- "Sign-in with SAML" → trust policy on the role + `AssumeRoleWithSAML`.
-- "GitHub Actions without storing keys" → **OIDC + `AssumeRoleWithWebIdentity`**.
-- "Identity broker/legacy IdP" → `GetFederationToken` or `AssumeRole`.
-- Federation gives **temporary credentials**; it never creates IAM users.
-- Cognito **user pools** authenticate; **identity pools** authorize with AWS credentials.
+| No IdP at all (on-prem servers, workloads on AWS) | [Instead of access keys, use…](10-mfa-passwords-credentials.md#instead-of-access-keys-use) |
 
 Related: [Identity Center](07-identity-center.md), [AWS STS](../API/02-sts.md), [Identities](01-identities.md).

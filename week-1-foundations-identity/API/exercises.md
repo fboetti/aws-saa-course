@@ -4,13 +4,7 @@ Labs that go with the [API study path](README.md). Do each one after reading the
 
 ## Ground rules
 
-- **Predict, then test.** Before every command, write down whether it will work and why.
-- **Always check who you are:** `aws sts get-caller-identity --profile <name>`.
-- **Use a sandbox account** and **never commit keys** to this repo.
-
-Difficulty: 🟢 easy · 🟡 medium.
-
----
+Same as the [IAM labs](../IAM/exercises.md#ground-rules).
 
 ## A. Credentials
 

@@ -9,7 +9,7 @@ eu-north-1 (Stockholm)
 ├── eu-north-1a   <- data centre(s), independent power + network
 ├── eu-north-1b
 └── eu-north-1c
-      ↕  low-latency redundant fibre (typically < 2 ms round trip)
+      ↕  low-latency redundant fibre (typically < 2 ms round trip, < 100 km apart)
 ```
 
 ## Key properties
@@ -26,15 +26,9 @@ eu-north-1 (Stockholm)
 
 ## Why multi-AZ is the default answer
 
-| Requirement                  | Typical design                                            |
-|------------------------------|-----------------------------------------------------------|
-| High availability            | Load balancer across 2+ AZs, instances in each AZ         |
-| Database failover            | RDS Multi-AZ (standby in a second AZ, automatic failover) |
-| File storage                 | EFS / S3, both inherently regional with AZ redundancy     |
-| Fault tolerance (compute)    | Auto Scaling group with `multiple A Zs` subnets           |
-
-Rule of thumb for the exam: **"the application must remain available if an AZ fails"**
-→ put the same workload in at least two AZs behind a load balancer.
+It is what keeps an application available when one AZ fails. Design and diagram:
+[Multi-AZ blueprint](../resilience/README.md#multi-az-blueprint-the-everyday-answer). AZ failure vs region failure:
+[Picking the right scope](../resilience/README.md#picking-the-right-scope).
 
 ## What an AZ is *not*
 
@@ -54,8 +48,9 @@ Rule of thumb for the exam: **"the application must remain available if an AZ fa
   attach subnets for; they fail over per AZ automatically.
 - **EBS volumes** are AZ-scoped - to move a volume you must create a snapshot and restore
   it in another AZ.
-- **EC2 instances and security groups** are AZ-scoped; security groups can reference
-  resources across AZs in the same region.
+- **EC2 instances** are AZ-scoped (they live in one subnet).
+- **Security groups** belong to a **VPC**, not an AZ: the same group can be attached to
+  instances in any AZ of that VPC.
 
 ## Commands
 
@@ -78,11 +73,7 @@ aws ec2 describe-subnets \
 
 - AZs in a region are **not** named the same way for every account - look them up, don't
   assume.
-- Multi-AZ ≠ multi-region. Multi-AZ gives **high availability**; multi-region gives
-  **disaster recovery / geo-redundancy**.
 - Cross-AZ traffic between instances can incur **data transfer charges**; keep tiers of a
   single application mindful of that when designing for cost.
-- "The application must survive an entire region going down" → you need **multi-region**,
-  not multi-AZ.
 
 Next: [Resilience patterns](../resilience/README.md)

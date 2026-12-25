@@ -10,7 +10,7 @@ Grant **only the permissions required to do the task, to only the identities tha
 |---|---|
 | **What** (actions) | List specific actions, not `service:*` or `*` |
 | **Where** (resources) | Specific ARNs, not `"Resource": "*"` |
-| **When / how** (conditions) | `aws:SourceIp`, `aws:SourceVpce`, `aws:MultiFactorAuthPresent`, `aws:RequestedRegion`, `aws:PrincipalOrgID`, time windows |
+| **When / how** (conditions) | [Condition keys](02-policies.md#common-condition-keys): network, MFA, region, organization, time windows |
 | **Who** (principals) | Specific roles/accounts, not `"Principal": "*"` |
 | **How long** | Temporary credentials (roles, STS, Identity Center) instead of long-term keys |
 
@@ -40,18 +40,7 @@ Grant **only the permissions required to do the task, to only the identities tha
 7. **Scale with tags** — [ABAC](08-abac.md) keeps policies narrow without one policy per resource.
 8. **Review regularly** — remove permissions, roles and keys that are no longer used.
 
-## Tool cheat sheet
-
-| Goal | Tool |
-|---|---|
-| Which services has this identity actually used? | **Access Advisor** |
-| Draft a policy from real usage | **Access Analyzer policy generation** |
-| Find unused roles/keys/permissions | **Access Analyzer unused access**, credential report |
-| Find resources shared externally | **Access Analyzer external access** |
-| Test allow/deny without running it | **Policy Simulator** |
-| Check policy syntax and risky grants | **Access Analyzer policy validation** |
-| Cap what delegated admins can create | **Permission boundary** |
-| Cap what whole accounts can do | **SCP** |
+Which tool answers which question: [Monitoring and Auditing](11-monitoring-auditing.md).
 
 ## Related patterns
 
@@ -84,7 +73,7 @@ Engineer needs prod access
 ```
 
 - **No standing privilege**: normal day-to-day identity is read-only; elevated role is assumed only when needed.
-- Role session duration: 15 min – 12 h (role chaining max 1 h). Choose the shortest that works.
+- Choose the shortest [session duration](../API/02-sts.md#duration-limits-memorize-the-odd-ones) that works.
 - Every assumption is logged in CloudTrail (`AssumeRole`), which gives an audit trail for **break-glass** use.
 - Example time-box condition:
 
@@ -115,33 +104,10 @@ Static policy: "Alice can start instances." Adaptive policy: "Alice can start in
 - **Automated response**: GuardDuty finding → EventBridge → Lambda that attaches a deny policy, disables keys or revokes sessions.
 - **Revoking active sessions**: in the console, "Revoke active sessions" adds an `aws:TokenIssueTime` deny, so temporary credentials issued before that moment stop working.
 
-### Exam hints
-
-- "No standing access / access only when needed / expires automatically" → **JIT** (temporary credentials via roles or Identity Center, short sessions).
-- "Operators should perform only specific tasks, not be full admins" → **JEA / least privilege** (scoped policies, SSM Automation runbooks).
-- "Require MFA or restrict by IP/time/region/device context" → **conditions** (adaptive/context-aware policy).
-- "Risk-based sign-in for mobile/web app customers" → **Cognito adaptive authentication**.
-- "Compromised role credentials already issued" → **revoke active sessions** (deny on `aws:TokenIssueTime`), not just detach the policy.
-
-## Exam scenarios
-
-| Question says… | Answer |
-|---|---|
-| "Grant the **minimum** permissions" / "least operational overhead **and** least privilege" | Scoped customer managed policy or role, not `AdministratorAccess` |
-| "App needs read access to one bucket" | Role with `s3:GetObject`/`ListBucket` on that bucket's ARN only |
-| "Find out which permissions the role really uses" | **Access Advisor** / **Access Analyzer policy generation** |
-| "Developers may create IAM roles but must not become admins" | **Permission boundary** |
-| "Stop all accounts from using unapproved regions" | **SCP** |
-| "Contractor needs temporary access" | Role with short session duration (or Identity Center), not a user with keys |
-| "Only requests from our VPC may read the bucket" | `aws:SourceVpce` / `aws:SourceVpc` condition |
-| "Only with MFA" | `aws:MultiFactorAuthPresent` condition |
-| "Access reviews find unused users" | Credential report → disable/delete |
-
 ## Traps
 
 - `AdministratorAccess` or `*:*` is almost never the right answer, even when "it works".
 - `"Resource": "*"` is acceptable only for actions that don't support resource-level permissions (e.g. `ec2:Describe*`).
 - Least privilege is **not** the same as default deny: default deny is the starting state, least privilege is how you grant on top of it.
-- SCPs and boundaries enforce least privilege by *capping*, but they never replace narrow identity policies.
 - Sharing one role/credential across apps breaks both least privilege and auditability.
 - Wildcards inside ARNs (`bucket/*`) are fine when scoped; wildcards in `Action` (`s3:*`) are the red flag.

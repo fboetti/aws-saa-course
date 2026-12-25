@@ -43,23 +43,18 @@ Classic use case — **delegated administration**: let developers create roles/u
 
 Part of **AWS Organizations**; apply to every principal in the target accounts (including each account's root).
 
-- Attach to the **root**, an **OU** or an **account**; inherited down the tree.
+- Attached and inherited along the [organization tree](../Organizations/README.md#structure).
 - An action is allowed only if **every level** (root → OU → account) allows it.
 - Default `FullAWSAccess` SCP is attached; remove it and you must allow explicitly (**allow-list**), or leave it and add **Deny** statements (**deny-list**, the common approach).
-- **Do not** affect the management account, and do not affect **service-linked roles**.
+- **Do not** affect the management account or **[service-linked roles](01-identities.md#role-flavours)** (so a guardrail can't break the service itself). They **do** apply to **service roles** you create and pass to a service, e.g. a Lambda execution role.
 - Require "All features" mode of Organizations.
-
-**Service-linked role (SLR):** a role **predefined by an AWS service** that lets that service act in your account on your behalf. Only the service can assume it, you can't edit its permissions, and it lives under `/aws-service-role/`. SCPs skip it so a strict guardrail can't break the service itself.
-
-- Examples: `AWSServiceRoleForElasticLoadBalancing`, `AWSServiceRoleForAutoScaling`, `AWSServiceRoleForOrganizations`.
-- Not the same as a **service role** you create and pass to a service (e.g. a Lambda execution role): SCPs **do** apply to those.
 
 Typical SCPs:
 
 - Deny leaving the organization
 - Deny all actions outside approved regions (`aws:RequestedRegion`)
 - Deny disabling CloudTrail / GuardDuty
-- Deny root user actions
+- Deny root user actions ([JSON](09-root-user.md#scp-that-blocks-the-root-user-in-member-accounts))
 - Require encryption or specific instance types
 
 ```json
@@ -87,11 +82,3 @@ Permission     ──┼─►  intersect  ─► what the identity can possibly
  boundary        │                   (still needs an Allow in an identity/resource policy)
 Session policy ──┘
 ```
-
-## Exam traps
-
-- "Prevent users from granting themselves admin" → **permission boundary** (and conditions on `iam:PermissionsBoundary`).
-- "Restrict all accounts in the org from using a region/service" → **SCP**.
-- SCPs don't give permissions — you still need IAM policies.
-- SCP on the management account has **no effect**.
-- Boundaries on **groups** don't exist.

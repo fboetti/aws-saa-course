@@ -4,9 +4,7 @@
 
 ## Root user
 
-Created with the account; signs in with **email + password** and has **unrestricted access that IAM policies cannot limit** (an SCP can restrict the root of a *member* account). Use it only for the few root-only tasks, protect it with MFA, and never create access keys for it.
-
-Everything else (root-only task list, hardening, compromise response) is in **[Root User](09-root-user.md)**.
+Created with the account and all-powerful. It has its own note: [Root User](09-root-user.md).
 
 ## IAM users
 
@@ -15,7 +13,7 @@ An identity for **one person or application** with long-term credentials.
 | Credential | Use |
 |---|---|
 | Console password | Sign in to the Management Console |
-| Access keys (`AKIA…`) | CLI / SDK / API (max **2** per user) |
+| Access keys (`AKIA…`) | CLI / SDK / API ([Access Keys](../API/01-access-keys.md)) |
 | MFA device | Second factor |
 | SSH public keys / Git credentials | CodeCommit |
 
@@ -43,12 +41,7 @@ A **collection of users** to attach permissions to in bulk.
 
 An identity with **permissions but no long-term credentials**. Anyone/anything trusted can **assume** it and receives **temporary credentials** from STS.
 
-Two policy types make a role work:
-
-| Policy | Question it answers |
-|---|---|
-| **Trust policy** (a resource-based policy on the role) | *Who* may assume this role? |
-| **Permissions policy** | *What* may the role do once assumed? |
+A role needs a **trust policy** (*who* may assume it; technically a resource-based policy on the role) and **permission policies** (*what* it may do): see the [building-blocks schema](README.md#the-building-blocks).
 
 Example trust policy letting EC2 assume the role:
 
@@ -75,19 +68,16 @@ Example trust policy letting EC2 assume the role:
 | Type | Notes |
 |---|---|
 | **Service role** | Role a service assumes on your behalf (Lambda execution role, CodePipeline role) |
-| **Service-linked role** | Predefined by the service, trust policy fixed, you can't edit permissions (e.g. `AWSServiceRoleForElasticLoadBalancing`); deleted via the service |
+| **Service-linked role** | Predefined by the service, which is the only one that can assume it. Trust policy and permissions can't be edited; lives under `/aws-service-role/`; deleted via the service once unused (e.g. `AWSServiceRoleForElasticLoadBalancing`, `AWSServiceRoleForAutoScaling`, `AWSServiceRoleForOrganizations`) |
 | **Instance profile** | Container that passes a role to an EC2 instance; console creates it automatically, CLI/CFN need it explicit |
-| **Cross-account role** | Trust policy names the other account; both sides need permission |
+| **Cross-account role** | Trust policy names the other account ([Cross-Account Roles](05-cross-account-roles.md)) |
 | **Federated role** | Trust names a SAML/OIDC provider |
 
 > "Flavours" = kinds/variants of the same IAM role construct, not separate resource types. They're different angles and can overlap (e.g. a service role attached to an EC2 instance via an instance profile). Exam tip: identify the flavour from the scenario to pick the right trust policy and who manages the permissions.
 
 ### Assuming a role
 
-- API: `sts:AssumeRole` (also `AssumeRoleWithSAML`, `AssumeRoleWithWebIdentity`).
-- Returns `AccessKeyId`, `SecretAccessKey`, `SessionToken` valid **15 min – 12 h** (default 1 h; role-chaining capped at **1 h**).
-- When you assume a role you **give up** your original permissions for that session and get the role's.
-- Details: [AWS STS](../API/02-sts.md).
+Done through the `sts:AssumeRole*` calls; returned credentials, durations and role chaining are in [AWS STS](../API/02-sts.md).
 
 ### EC2 and instance profiles
 
@@ -97,15 +87,3 @@ EC2 instance → instance profile → IAM role → temporary creds via IMDS (169
 
 - One role per instance profile; the credentials are rotated automatically.
 - Use **IMDSv2** (session-token based) to blunt SSRF attacks.
-- Never store access keys on the instance.
-
-## Cross-account access
-
-Two ways: **assume a role** in the other account, or use a **resource-based policy** (the caller keeps its own identity). Comparison and examples: [Cross-Account Roles](05-cross-account-roles.md).
-
-## Exam traps
-
-- Groups can't be nested and can't be principals.
-- Roles don't have passwords or permanent keys.
-- "Application on EC2 needs S3 access" → **instance profile role**, not keys.
-- Service-linked roles can't be edited; you only delete them when the service no longer uses them.

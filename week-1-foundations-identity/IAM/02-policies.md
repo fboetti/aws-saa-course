@@ -57,7 +57,7 @@ A **principal** is the entity making the request. The `Principal` element appear
 ```
 
 - Can be: root user, IAM user, role / role session, federated user, AWS service, or an account (shorthand for "any principal in that account").
-- **Cannot be an IAM group** (a group is not an identity).
+- **Cannot be an IAM group** ([why](01-identities.md#iam-groups)).
 - `arn:aws:iam::<account>:root` means the **whole account**, not just its root user.
 - `"Principal": "*"` makes the resource public, so watch S3 Block Public Access.
 - Identity-based policies have **no** `Principal`: it is implied (whoever the policy is attached to).
@@ -101,21 +101,7 @@ Some fields can be empty:
 | **Session policy** | Passed on AssumeRole / federation | No (limits) | Narrows one session |
 | **ACL** | Resource (S3, VPC NACL, WAF) | Yes (legacy) | Cross-account grants, not JSON policy |
 
-### What is an SCP?
-
-A **Service Control Policy (SCP)** is an **AWS Organizations** policy that sets the **maximum permissions** for the **member accounts** it is attached to. It is a guardrail: it **never grants** anything, it only defines what IAM policies in those accounts are *allowed* to grant.
-
-```
-effective permissions = what IAM policies allow  ∩  what the SCP allows
-```
-
-- Attach it to the organization **root**, an **OU** or a single **account**; it is inherited down the tree, and an action must be allowed at **every level**.
-- Applies to **every principal** in the target accounts, **including each account's root user**.
-- Does **not** apply to the **management account** or to **service-linked roles**.
-- Typical uses: deny unapproved regions, block leaving the organization, stop CloudTrail/GuardDuty from being disabled.
-- Even with an SCP "allow", the principal still needs an Allow in an identity-based or resource-based policy.
-
-Full details and examples: [Permission Boundaries, SCPs and Session Policies](03-permission-boundaries-scps.md#service-control-policies-scps).
+Boundaries, SCPs, RCPs and session policies are covered in [step 3](03-permission-boundaries-scps.md).
 
 ## Identity-based policies: AWS managed vs customer managed vs inline
 
@@ -156,7 +142,7 @@ Attached to the **role/user/group** (here, a customer managed policy `S3-Reports
 }
 ```
 
-Attach it to the `DevOps` role: anyone assuming `DevOps` can read `reports-bucket`. If the bucket is in the **same account**, this alone is enough.
+Attach it to the `DevOps` role: anyone assuming `DevOps` can read `reports-bucket`.
 
 ### Which to pick
 
@@ -196,7 +182,7 @@ An S3 **bucket policy** attached to `reports-bucket` (account `111122223333`). I
 }
 ```
 
-Because this is **cross-account**, this is only half the story: the `Analyst` role in `444455556666` also needs an **identity-based policy** allowing the same S3 actions (like the example above). Both sides must allow.
+This is **cross-account**, so the `Analyst` role also needs an identity-based policy like the one above ([why](04-policy-evaluation.md#cross-account)).
 
 ### Identity-based vs resource-based at a glance
 
@@ -205,14 +191,8 @@ Because this is **cross-account**, this is only half the story: the `Analyst` ro
 | Attached to | User / group / role | The resource (bucket, queue, key…) |
 | `Principal` element | Absent (implied) | **Required** |
 | Answers | "What can this identity do?" | "Who can access this resource?" |
-| Cross-account | Needs the resource side to allow too | Can grant directly, but the caller's side must allow too |
 
-### Notes
-
-- Can grant **cross-account** access directly.
-- When a principal in the **same account** is named, identity *or* resource policy alone is enough.
-- When **cross-account**, **both** sides must allow (caller's identity policy **and** the resource policy).
-- KMS is special: the key policy is *required*; IAM policies only work if the key policy allows them (`kms:*` to the account root).
+**KMS is special**: the key policy is *required*; IAM policies only work if the key policy allows them (`kms:*` to the account root).
 
 ## Common condition keys
 

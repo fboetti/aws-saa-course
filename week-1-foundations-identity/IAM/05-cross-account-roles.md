@@ -42,29 +42,24 @@ Permission in Account A:
 }
 ```
 
-CLI:
+CLI: a profile in `~/.aws/config` (the raw call is in [AWS STS](../API/02-sts.md#assumerole-in-detail)):
 
-```bash
-aws sts assume-role --role-arn arn:aws:iam::222222222222:role/ReadProd --role-session-name alice
-# or in ~/.aws/config
-# [profile prod]
-# role_arn = arn:aws:iam::222222222222:role/ReadProd
-# source_profile = default
+```ini
+[profile prod]
+role_arn = arn:aws:iam::222222222222:role/ReadProd
+source_profile = default
 ```
 
 Console: **Switch Role** (account ID + role name).
 
 ## Key behaviour
 
-- After assuming, you **give up** your original permissions and use the **role's** only.
-- Session: default 1 h, up to 12 h (role `MaxSessionDuration`); **role chaining** capped at 1 h.
-- Naming the Account A **root** in the trust policy means "any principal in A that A's admin allows".
 - Named principal in the trust policy = tighter (only that user/role).
 - CloudTrail logs the call in **both** accounts; session name identifies who.
 
 ## Third parties: External ID
 
-For SaaS vendors, add `sts:ExternalId` to the trust policy to prevent the **confused deputy** problem:
+For SaaS vendors, add `sts:ExternalId` to the trust policy to prevent the **confused deputy** problem. The vendor passes your unique ID on every `AssumeRole`:
 
 ```json
 "Condition": { "StringEquals": { "sts:ExternalId": "unique-customer-id" } }
@@ -85,14 +80,5 @@ For SaaS vendors, add `sts:ExternalId` to the trust policy to prevent the **conf
 - **Organizations**: `OrganizationAccountAccessRole` (created in new member accounts; the management account assumes it)
 - Third-party monitoring/backup vendors
 - Centralized logging, networking or shared-services accounts
-
-## Exam tips
-
-- "Access to resources in another account without creating users/keys" → **cross-account IAM role**.
-- Needs a **trust policy** in the target account **and** `sts:AssumeRole` permission in the source account.
-- "Third party needs access" → role + **External ID**.
-- "Keep using own identity and permissions" → **resource-based policy**, not a role.
-- "Restrict to org members" → `aws:PrincipalOrgID` condition in the trust policy.
-- "Switch Role" is a console feature, `AssumeRole` is the API.
 
 Related: [Identities](01-identities.md), [AWS STS](../API/02-sts.md), [Policy Evaluation](04-policy-evaluation.md), [Federation](06-federation.md).

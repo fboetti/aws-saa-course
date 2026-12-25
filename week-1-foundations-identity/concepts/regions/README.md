@@ -12,7 +12,7 @@ one region.
 |---------|---------|----------------------------------------------|
 | `eu`    | geo     | Geographic area: `us`, `eu`, `ap`, `sa`, `ca`, `me`, `af` |
 | `north` | place   | Directional qualifier inside that area       |
-| `1`     | number  | Instance number of that region (older regions drop the place part: `us-east-1`) |
+| `1`     | number  | Sequence number, for areas with several regions (`us-east-1`, `us-east-2`) |
 
 The **region code** (`eu-north-1`) is what you put in `AWS_DEFAULT_REGION`, in Terraform
 `provider "aws" { region = ... }`, and in resource ARNs.
@@ -89,8 +89,8 @@ Things to know:
 - Enabling takes a few minutes up to ~1 hour (status `ENABLING`).
 - Only the **root user** or a principal with `account:EnableRegion` / `account:DisableRegion`
   can do it. In an Organization, the management account can do it for member accounts.
-- Use the `aws:RequestedRegion` condition key in an **SCP** to block regions you don't want
-  used, even ones that are enabled.
+- To block regions you don't want used, even enabled ones, use an
+  [SCP](../../IAM/03-permission-boundaries-scps.md#service-control-policies-scps).
 
 ```bash
 aws account enable-region --region-name af-south-1

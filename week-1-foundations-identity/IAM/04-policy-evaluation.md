@@ -32,32 +32,11 @@ Request
 
 \* A resource-based policy that names an **IAM user ARN** directly allows that user even through a boundary; one that names a role/session or the account root still needs an identity-based allow in the usual case. Do not memorise the corner cases for SAA — the ordering above is enough.
 
-## Effective permissions = intersection
-
-```
-effective = identity policy  ∩  permission boundary  ∩  SCP  ∩  session policy
-```
-
-(resource-based policy can add on top for same-account principals.)
-
-| Layer | Can grant on its own? |
-|---|---|
-| Identity-based policy | Yes |
-| Resource-based policy | Yes |
-| Permission boundary | **No** |
-| SCP | **No** |
-| Session policy | **No** |
+How the limiting layers intersect: [schema in step 3](03-permission-boundaries-scps.md#putting-it-together).
 
 ## Cross-account
 
-Both accounts must agree:
-
-| Direction | Required |
-|---|---|
-| Account A user → resource in Account B | A's identity policy allows **and** B's resource policy allows A |
-| Account A user → assumes role in B | A's identity policy allows `sts:AssumeRole`, B's role **trust policy** trusts A, role's permission policy allows the action |
-
-If the caller **assumes a role**, they act with the role's permissions only. If they use a **resource-based policy**, they keep their own identity and need both sides.
+Both accounts must agree. For a direct call from Account A to a resource in Account B, A's identity policy allows **and** B's resource policy allows A. For assuming a role in B, see [Cross-Account Roles](05-cross-account-roles.md).
 
 ## Worked examples
 
@@ -71,14 +50,5 @@ If the caller **assumes a role**, they act with the role's permissions only. If 
 
 ## Debugging
 
-- `AccessDenied` message says whether it was an **explicit deny** and in which policy type (recent AWS error messages).
-- **IAM Policy Simulator** and `iam:SimulatePrincipalPolicy` test what-ifs.
-- **CloudTrail** shows the failing call and error code.
-- **IAM Access Analyzer** policy validation flags errors and over-broad grants.
-
-## Exam traps
-
-- "Allow in one policy, Deny in another" → **Deny**.
-- SCP "allow" ≠ grant; it only keeps the door open.
-- SCPs don't affect the **management account** and don't affect **service-linked roles**.
-- Resource-based policies let cross-account principals keep their own permissions.
+- The `AccessDenied` message says whether it was an **explicit deny** and in which policy type (recent AWS error messages).
+- `iam:SimulatePrincipalPolicy` is the API behind the Policy Simulator. Other tools: [Monitoring and Auditing](11-monitoring-auditing.md).

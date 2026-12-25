@@ -11,19 +11,28 @@ Three gateways give a VPC internet access, each in one direction:
 | **Egress-only IGW** | **Outbound only** | **IPv6 only** | Free |
 
 ```
-   93.184.216.34 (internet)
-            |
-      [ igw-0123 ]              attached to the VPC
-            |
- ===== VPC 10.0.0.0/16 ===================================  implicit VPC router
-      |                                |
- public subnet 10.0.0.0/20         private subnet 10.0.16.0/20
- rtb-public:                       rtb-private:
-   10.0.0.0/16 -> local              10.0.0.0/16 -> local
-   0.0.0.0/0   -> igw-0123           0.0.0.0/0   -> nat-0456 (lives in the public subnet)
-      |                                |
-  [ EC2, public IP ]  [ NAT GW + EIP ] [ EC2, private IP only ]
+                  internet
+                     │
+                [ igw-0123 ]                  attached to the VPC
+                     │
+┌ VPC 10.0.0.0/16 ───┼───────────────────────────────────────────┐
+│                    │                                           │
+│  ┌ public subnet ──┴──────────────┐   ┌ private subnet ──────┐ │
+│  │ 10.0.0.0/20                    │   │ 10.0.16.0/20         │ │
+│  │ rtb-public:                    │   │ rtb-private:         │ │
+│  │ 10.0.0.0/16 -> local           │   │ 10.0.0.0/16 -> local │ │
+│  │ 0.0.0.0/0   -> igw-0123        │   │ 0.0.0.0/0 -> nat-0456│ │
+│  │                                │   │                      │ │
+│  │ [ EC2 A ]        [ nat-0456 ]◄─┼───┼── [ EC2 B ]          │ │
+│  │ public IP        EIP           │   │   private IP only    │ │
+│  └────────────────────────────────┘   └──────────────────────┘ │
+└────────────────────────────────────────────────────────────────┘
+
+EC2 A ──────────────────► IGW ──► internet
+EC2 B ──► NAT Gateway ──► IGW ──► internet
 ```
+
+Each resource follows the route table of **the subnet it is in**. The NAT Gateway sits in the public subnet because it needs the route to the IGW itself.
 
 ## Internet Gateway
 

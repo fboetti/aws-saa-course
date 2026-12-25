@@ -9,14 +9,19 @@
 | **Access Analyzer** | Account / Org | Which resources are shared **externally**? Unused access? Policy validation |
 | **CloudTrail** | Account | Who called which API, when, from where |
 | **Policy Simulator** | Policy | What-if testing of allow/deny |
-| **AWS Config** | Resources | IAM config compliance rules (e.g. `iam-user-mfa-enabled`) |
-| **Security Hub / GuardDuty** | Account | Findings on compromised credentials, anomalies |
+| **AWS Config** | Resources | IAM config compliance rules: `iam-user-mfa-enabled`, `access-keys-rotated`, `iam-user-no-policies-check` |
+| **Security Hub / GuardDuty** | Account | Findings on compromised credentials, anomalous API use (`IAMAnomalousBehavior`) |
 
 ## Credential report
 
 - Account-level **CSV** listing all users and their credential status (password enabled, last used, last rotated, MFA, access keys 1/2 active, last used).
 - Generated at most **once every 4 hours**.
 - Great for finding unused credentials and missing MFA.
+
+```bash
+aws iam generate-credential-report
+aws iam get-credential-report --query Content --output text | base64 --decode
+```
 
 ## Access Advisor
 
@@ -37,10 +42,3 @@
 - IAM and STS events are in the **global** service events; logged in `us-east-1` for the global endpoint.
 - Look for `ConsoleLogin`, `AssumeRole`, `CreateAccessKey`, `AttachUserPolicy`, `AccessDenied` error codes.
 - Send to S3 + CloudWatch Logs; alert via EventBridge (e.g. root user login).
-
-## Exam hints
-
-- "Find users without MFA / old keys" → **credential report**.
-- "Which permissions are unused?" → **Access Advisor**.
-- "Is this bucket/role accessible from outside our org?" → **Access Analyzer**.
-- "Who deleted this role?" → **CloudTrail**.

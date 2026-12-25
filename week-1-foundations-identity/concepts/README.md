@@ -21,26 +21,4 @@ AWS (global)
            └── Edge locations / data caches        CloudFront, Route 53 (outside the region model)
 ```
 
-Three rules worth memorizing:
-
-1. **Regions are isolated.** No region can see another region's resources unless you
-   explicitly replicate or route to them.
-2. **AZs are physically separate but close.** Typically less than 100 km apart, connected
-   by low-latency, redundant fibre - close enough for synchronous replication, far enough
-   that a power or cooling failure does not take both down.
-3. **Services are either regional or global.** S3, EC2 and RDS live in a region. IAM,
-   Route 53, CloudFront and WAF are global services that you configure once.
-
-## Quick commands
-
-```bash
-# All enabled regions for the account
-aws ec2 describe-regions --query "Regions[].RegionName" --output table
-
-# Availability Zones of the current region
-aws ec2 describe-availability-zones
-
-# Where your current credentials are pointing
-aws configure get region
-aws sts get-caller-identity
-```
+Which services are regional and which are global: [Regions](regions/README.md#global-services-not-tied-to-one-region).

@@ -269,9 +269,8 @@ Confirm it does **not** apply to the root user or to access keys.
 
 ### Lab 16 🟢 Access-key rotation and leak response ([10-mfa-passwords-credentials](10-mfa-passwords-credentials.md))
 
-1. Create a second key for Alice. Try a third (❌ limit of 2).
-2. Rotate with zero downtime: create 2nd → test → `update-access-key --status Inactive` on the old one → test again → `delete-access-key`.
-3. Simulate a leak: deactivate the key, then find every call it made in **CloudTrail** (`lookup-events --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=AKIA...`).
+1. Rotation with zero downtime is [API Lab 1](../API/exercises.md), part 3: do it there.
+2. Simulate a leak: deactivate the key, then find every call it made in **CloudTrail** (`lookup-events --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=AKIA...`).
 
 ---
 

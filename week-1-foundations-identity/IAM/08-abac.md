@@ -36,7 +36,7 @@ Rules of thumb:
 ## Advantages of ABAC
 
 1. **Scales without policy changes**: new project "Green"? Tag the new resources and users `Project=Green`. The existing policy already covers it.
-2. **Few, stable policies**: one policy replaces N per-team policies (avoids the 10 managed policies per user / 6,144 character policy size limits).
+2. **Few, stable policies**: one policy replaces N per-team policies (avoids the [policy count and size limits](02-policies.md#limits-worth-remembering)).
 3. **Least privilege by default**: each person only touches resources matching their own attributes.
 4. **Easy onboarding/offboarding**: moving someone to another team = change their tag, no policy edits.
 5. **Fits federation**: corporate attributes (department, cost center) flow in from the IdP as session tags, so no AWS-side user management.
@@ -75,7 +75,7 @@ A user tagged `Project=Blue` can only start/stop instances tagged `Project=Blue`
 
 ## Session tags and federation
 
-- Pass **session tags** on `AssumeRole`/SAML/OIDC so corporate attributes (department, cost-center) become principal tags.
+- Pass **session tags** on `AssumeRole`/SAML/OIDC so corporate attributes (department, cost-center) become principal tags. `TransitiveTagKeys` carries them through role chaining.
 - IAM Identity Center can pass IdP attributes as principal tags (ABAC for workforce).
 
 ## Governance
@@ -119,16 +119,7 @@ A user tagged `Project=Blue` can only start/stop instances tagged `Project=Blue`
                                   "aws:PrincipalTag/Role": "Admin" } }
 ```
 
-## Exam hints
-
-- "Scale permissions as projects/teams grow without editing policies" → **ABAC**.
-- "Fewer policies, tag-based" → ABAC; "job function" → RBAC.
-- "Least operational overhead as the number of resources/projects grows" → ABAC.
-- "Users must only access resources of their own department/project" → ABAC with `aws:PrincipalTag` = `aws:ResourceTag`.
-- "Corporate IdP attributes should control access in AWS" → **session tags** (SAML/OIDC) or IAM Identity Center attributes for access control.
-- "Prevent users from granting themselves access by changing tags" → restrict `CreateTags`/`TagUser`, or Deny on `aws:TagKeys`.
-- "Enforce consistent tag keys/values across accounts" → **Organizations tag policies** (they standardise tags; they do NOT grant/deny access).
-- "Enforce that resources are created with a tag" → `aws:RequestTag` / `aws:TagKeys` conditions in an IAM policy or SCP (tag policies alone don't block creation unless enforcement is enabled for that resource type).
+## Exam practice
 
 ### Typical exam scenarios
 
@@ -148,5 +139,5 @@ A user tagged `Project=Blue` can only start/stop instances tagged `Project=Blue`
 
 - ABAC is **not** supported by every service/action; for those you still need resource-based ARNs.
 - `aws:ResourceTag` doesn't work on `Create*` actions (the resource doesn't exist yet): use `aws:RequestTag`.
-- Tag policies ≠ IAM policies: they don't grant or deny API calls.
+- Tag policies ≠ IAM policies: they don't grant or deny API calls, and don't block untagged creation unless enforcement is enabled for that resource type.
 - Tag keys/values are case-sensitive; `Project=blue` won't match `Project=Blue`.

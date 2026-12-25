@@ -97,9 +97,6 @@ aws s3 presign s3://my-bucket/report.pdf --expires-in 3600
 # Anonymous request (public bucket only) — NOT the same as unsigned-payload
 aws s3 cp s3://public-bucket/file.txt . --no-sign-request
 
-# Confirm which identity your signature represents
-aws sts get-caller-identity
-
 # Inspect the canonical request/string-to-sign when debugging (SDK/CLI --debug)
 aws s3api get-object --bucket my-bucket --key report.pdf out.pdf --debug
 ```
@@ -126,20 +123,6 @@ url = s3.generate_presigned_url(
 - Presigned URLs are **bearer tokens**: whoever has the link has the access until expiry — never put one in a public repo or log.
 - **S3 Multi-Region Access Points** automatically use **SigV4a** in SDK/CLI — you don't hand-select it.
 - Changing a **signed header** (e.g. adding `x-amz-acl` without re-signing) breaks the signature; proxied headers can too.
-
-## Exam mapping
-
-| Question phrasing | Answer |
-|---|---|
-| Custom app gets `SignatureDoesNotMatch` calling AWS | Use the **SDK/CLI**; check clock, region, session token and signed headers |
-| Give a user temporary download access to one private object | **S3 presigned URL (SigV4)** with a short expiry |
-| Presigned URL must die in ≤ 1 hour | `--expires-in 3600` (`X-Amz-Expires`) or `s3:signatureAge` bucket-policy condition |
-| Presigned URL stopped working before its expiry | Signed with **temporary credentials** that expired/rotated |
-| Request works in one region, fails in another | Signature **credential scope** (date/region/service) |
-| Streaming upload of unknown size to S3 | Chunked SigV4 (`STREAMING-AWS4-HMAC-SHA256-PAYLOAD`) |
-| Private content through CloudFront | **CloudFront signed URL/cookie** (key group), not an S3 presigned URL |
-| Multi-region S3 access point | **SigV4a** (automatic in SDK/CLI) |
-| Protect against replayed requests | Timestamp + 5-minute window; short presigned expiry |
 
 Related: [Access Keys](01-access-keys.md), [AWS STS](02-sts.md), [S3](../../week-3-storage-databases/S3/README.md) (presigned URLs in practice).
 

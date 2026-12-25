@@ -24,8 +24,6 @@ What it gives you:
 - Central off-boarding: disable the user in the directory and every account loses access.
 - Free; requires AWS Organizations.
 
-**Exam hint:** "single sign-on to multiple AWS accounts and applications" → **IAM Identity Center (formerly AWS SSO)**.
-
 ## Core ideas
 
 | Term | Meaning |
@@ -52,11 +50,4 @@ Identity source ──► Identity Center ──► Assignment ──► role in
 
 ## When *not* to use it
 
-Customers of a mobile/web app → **Cognito**. CI/CD and Kubernetes workloads → **OIDC provider + role**. One account with an existing SAML IdP → **IAM SAML provider + role**. Full comparison: [Federation: choosing quickly](06-federation.md#choosing-quickly).
-
-## Exam hints
-
-- "Single sign-on across multiple accounts for workforce" → **IAM Identity Center**.
-- "Customers of a mobile app" → **Cognito**, not Identity Center.
-- Identity Center users get access via **permission sets**, which become roles.
-- Avoid creating IAM users per account.
+App customers, CI/CD, or a single account with a SAML IdP: see [Federation: choosing quickly](06-federation.md#choosing-quickly).
